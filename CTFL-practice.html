@@ -185,11 +185,39 @@ td,th{padding:6px 5px}
 .prog>div{grid-template-columns:minmax(0,1fr) 70px 44px}
 }
 @media(prefers-reduced-motion:no-preference){.bb{transition:background-color .15s}}
+
+/* mock exam */
+.callout{padding-block:14px;background:var(--hi);border-bottom:1px solid var(--line)}
+.callout .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.callout p{max-width:75ch}
+.cols{grid-template:repeat(var(--rows,10),auto)/repeat(2,minmax(0,1fr))}
+.one{grid-template:none}
+.strip{grid-template-columns:repeat(var(--n,20),minmax(0,1fr))}
+.strip .a{background:var(--line)}
+.strip .fl{background:var(--hi);border-color:var(--ink)}
+.ln.fl .f{background:var(--hi);color:var(--ink);border-radius:4px;padding:0 3px;box-shadow:0 0 0 1.5px var(--ink)}
+.ehead{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);padding-block:8px;margin-bottom:14px;border-bottom:2px solid var(--green)}
+.ehead .strip{position:static;padding-block:8px 0;margin:0}
+.ehead .strip{gap:2px}
+.ehead .strip i{height:6px;border-width:1px;border-radius:1px}
+.erow{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.erow .btn{margin-left:auto;min-height:40px;padding:6px 14px}
+.clk{font-weight:700}
+.clk b{font-size:24px;margin-left:6px;font-variant-numeric:tabular-nums}
+.clk.low b{color:var(--red)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.confirm{border:2px solid var(--red);border-radius:10px;padding:14px 16px;margin:0 0 18px;background:var(--field2);max-width:78ch}
+.confirm p{margin:6px 0 12px}
+.side .sheet{max-height:calc(100vh - 24px);overflow:auto}
+.blue{max-width:520px}
+.blue td:last-child{text-align:right}
+.btn.alt[aria-pressed=true]{background:var(--hi);color:var(--ink);border-color:var(--ink)}
 </style>
 
 <nav class="band top"><div class="wrap">
   <b class="f">CTFL Exam Practice</b>
   <button class="tab" id="tab-practice" data-act="home">Practice</button>
+  <button class="tab" id="tab-exam" data-act="exam">Mock exam</button>
   <button class="tab" id="tab-syllabus" data-act="syllabus">Read the syllabus</button>
   <button class="tab" id="tab-voice" data-act="voices" aria-haspopup="dialog">Voice</button>
   <label class="eye" for="warm-level">Blue light filter
@@ -221,6 +249,8 @@ td,th{padding:6px 5px}
 <script>
 {
 const N=20,PASS=13,L='abcde',WEIGHT={1:8,2:6,3:4,4:11,5:9,6:2},KEY='ctfl-practice-1';
+/* mock exam: questions per chapter and K-level, exactly as in each of the official sample exams A-D */
+const EN=40,EPASS=26,BLUE={1:{K1:2,K2:6},2:{K1:2,K2:4},3:{K1:2,K2:2},4:{K2:6,K3:5},5:{K1:1,K2:5,K3:3},6:{K1:1,K2:1}};
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* blue light filter: a setting for this browser, kept apart from study progress */
@@ -494,7 +524,7 @@ const TTS=(()=>{
 const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const lb=(label,g,read)=>'<button class="speak" data-act="listen" data-g="'+esc(g)+'" data-read="'+esc(read)+'" data-label="'+esc(label)+'" aria-pressed="false">'+ICON+'<span>'+esc(label)+'</span></button>';
 let QS=[],BY={},SYL=[],SEC={},IMG=null,view='home',readCh=1,asked=false;
-const blank=()=>({v:1,ep:0,at:0,stats:{},tries:[],cur:null,last:null,sel:[],mode:'new'});
+const blank=()=>({v:1,ep:0,at:0,stats:{},tries:[],cur:null,last:null,sel:[],mode:'new',exam:null,exams:[],emins:60});
 let S=blank();
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v===1)S=Object.assign(blank(),x)}catch(e){}
 
@@ -520,7 +550,9 @@ function mergeState(a,b){
   for(const k in n.stats)if(!st[k]||n.stats[k][0]>=st[k][0])st[k]=n.stats[k];
   const seen={};
   const tries=n.tries.concat(o.tries).filter(t=>!seen[t.t]&&(seen[t.t]=1)).sort((x,y)=>x.t-y.t).slice(-60);
-  return Object.assign({},n,{stats:st,tries});
+  const seenE={};
+  const exams=n.exams.concat(o.exams).filter(t=>!seenE[t.t]&&(seenE[t.t]=1)).sort((x,y)=>x.t-y.t).slice(-60);
+  return Object.assign({},n,{stats:st,tries,exams});
 }
 async function connect(){
   try{
@@ -533,9 +565,10 @@ async function connect(){
     if(d.exists){
       const x=JSON.parse(d.data().json);
       if(x&&x.v===1){
-        const was=S.cur;
+        const was=S.cur,wasE=S.exam;
         S=mergeState(S,Object.assign(blank(),x));
         if(view==='quiz'&&was)S.cur=was;
+        if(inExam()&&wasE)S.exam=wasE;
         try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
         if(view==='home'&&QS.length)render();
       }
@@ -575,8 +608,58 @@ function start(sel){
 const good=(q,p)=>p.length===q.a.length&&q.a.every(x=>p.includes(x));
 const isRight=(c,i)=>good(BY[c.ids[i]],c.pick[i]||[]);
 const score=c=>c.ids.filter((_,i)=>c.done[i]&&isRight(c,i)).length;
-const valid=c=>!!c&&c.ids.length===N&&c.ids.every(id=>BY[id]);
+const valid=c=>!!c&&c.ids.length===(c.ex?EN:N)&&c.ids.every(id=>BY[id]);
 const left=c=>c.ids.map((_,i)=>i).filter(i=>!c.done[i]);
+const inExam=()=>view==='equiz'||view==='eresult';
+const run=()=>inExam()?S.exam:S.cur;
+
+/* mock exam: official questions only, one per learning objective where the pool allows, least-seen first */
+function drawExam(){
+  const ids=[],los={},seen=q=>S.stats[q.id]?S.stats[q.id][0]:0;
+  const take=(ok,n)=>{
+    for(let k=0;k<n;k++){
+      const q=shuffle(QS.filter(q=>q.set!=='X'&&ok(q)&&!ids.includes(q.id))).sort((a,b)=>(los[a.lo]||0)-(los[b.lo]||0)||seen(a)-seen(b))[0];
+      if(!q)return n-k;
+      ids.push(q.id);los[q.lo]=(los[q.lo]||0)+1;
+    }
+    return 0;
+  };
+  for(const ch in BLUE)for(const k in BLUE[ch]){
+    const short=take(q=>q.ch===+ch&&q.k===k,BLUE[ch][k]);
+    if(short)take(q=>q.ch===+ch,short);
+  }
+  return shuffle(ids);
+}
+function startExam(){
+  const mins=S.emins===75?75:60,t=Date.now();
+  S.exam={ex:1,ids:drawExam(),pick:{},done:{},flag:{},pos:0,t,mins,end:t+mins*60000,rec:false};
+  said=0;save();show('equiz');
+  const h=document.getElementById('qh');if(h)h.focus({preventScroll:true});
+}
+function finish(auto){
+  const c=S.exam;
+  if(!valid(c)||c.rec)return;
+  c.rec=true;c.auto=!!auto;c.used=Math.min(Date.now(),c.end)-c.t;
+  c.ids.forEach((id,i)=>{c.done[i]=1;const st=S.stats[id]||[0,0,0],r=isRight(c,i)?1:0;S.stats[id]=[st[0]+1,st[1]+r,r]});
+  S.exams=S.exams.concat({t:c.t,s:score(c),m:c.mins,u:c.used}).slice(-60);
+  save();
+  if(inExam()||view==='exam')show('eresult');else if(view==='home')render();
+}
+const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let said=0;
+function tick(){
+  const c=S.exam;
+  if(!QS.length||!valid(c)||c.rec)return;
+  const r=c.end-Date.now();
+  if(r<=0)return finish(true);
+  const el=document.getElementById('clock');
+  if(!el)return;
+  el.textContent=clock(r);
+  el.parentNode.classList.toggle('low',r<=5*60000);
+  const m=[10,5,1].find(x=>r<=x*60000&&r>(x*60000-1500));
+  if(m&&m!==said){said=m;document.getElementById('clock-say').textContent=m+(m===1?' minute':' minutes')+' left';}
+}
+setInterval(tick,1000);
 
 /* text */
 function block(b){
@@ -611,11 +694,12 @@ function bubbles(c,i){
     return '<span class="bb '+k2+'">'+l+'</span>';
   }).join('');
 }
-function sheet(c,title,sub,one,now){
-  return '<div class="sheet"><header><h3>'+title+'</h3><span>'+sub+'</span></header><div class="cols '+(one?'one':'')+'">'+
-    Array.from({length:N},(_,i)=>{
-      const inner='<span class="f">'+(i+1)+'</span>'+bubbles(c,i);
-      return c&&now!==undefined?'<button class="ln '+(i===now?'now':'')+'" data-act="go" data-i="'+i+'" aria-label="Go to question '+(i+1)+'">'+inner+'</button>':'<div class="ln">'+inner+'</div>';
+function sheet(c,title,sub,one,now,n){
+  n=c?c.ids.length:n||N;
+  return '<div class="sheet"><header><h3>'+title+'</h3><span>'+sub+'</span></header><div class="cols '+(one?'one':'')+'" style="--rows:'+Math.ceil(n/2)+'">'+
+    Array.from({length:n},(_,i)=>{
+      const inner='<span class="f">'+(i+1)+'</span>'+bubbles(c,i),fl=c&&c.flag&&c.flag[i]&&!c.rec;
+      return c&&now!==undefined?'<button class="ln '+(i===now?'now ':'')+(fl?'fl':'')+'" data-act="go" data-i="'+i+'" aria-label="Go to question '+(i+1)+(fl?', flagged':'')+'">'+inner+'</button>':'<div class="ln">'+inner+'</div>';
     }).join('')+'</div></div>';
 }
 
@@ -626,7 +710,8 @@ function home(){
   const off=QS.filter(q=>q.set!=='X');
   const line=c=>{const a=off.filter(q=>q.ch===c),r=a.filter(q=>S.stats[q.id]&&S.stats[q.id][2]).length;return a.length+' official, '+r+' right last time'};
   const best=S.tries.length?Math.max(...S.tries.map(t=>t.s)):0;
-  return '<section class="band mint"><div class="wrap home"><div><h1>Choose what to practise</h1><p class="lead">Every try has 20 questions. After each answer you see the right one, the explanation and the full syllabus section to learn.</p><p class="lead" style="margin-top:-8px">To hear it read aloud, use the <strong>Listen</strong> buttons on each question and in <strong>Read the syllabus</strong>.</p><div class="rows">'+
+  return '<section class="band callout"><div class="wrap"><p><strong>Ready for the real thing?</strong> Take a timed mock exam: 40 official questions in 60 minutes, spread across the chapters like the real CTFL exam.</p><button class="btn" data-act="exam">Mock exam</button></div></section>'+
+    '<section class="band mint"><div class="wrap home"><div><h1>Choose what to practise</h1><p class="lead">Every try has 20 questions. After each answer you see the right one, the explanation and the full syllabus section to learn.</p><p class="lead" style="margin-top:-8px">To hear it read aloud, use the <strong>Listen</strong> buttons on each question and in <strong>Read the syllabus</strong>.</p><div class="rows">'+
     '<button class="row" data-act="all" aria-pressed="'+all+'"><span class="num f">1–6</span><strong>All chapters</strong><small>'+off.length+' official, mixed like the exam</small></button>'+
     [1,2,3,4,5,6].map(c=>'<button class="row" data-act="ch" data-c="'+c+'" aria-pressed="'+S.sel.includes(c)+'"><span class="num f">'+c+'</span><strong>'+esc(SEC[c].title)+'</strong><small>'+line(c)+'</small></button>').join('')+
     '</div><fieldset class="opts2"><label><input type="radio" name="mode" id="mode-new" value="new" '+(S.mode==='new'?'checked':'')+'>New questions first</label><label><input type="radio" name="mode" id="mode-bad" value="bad" '+(S.mode==='bad'?'checked':'')+'>My mistakes first</label></fieldset><div class="acts">'+
@@ -641,59 +726,102 @@ function home(){
     (Object.keys(S.stats).length?'<p class="note">'+(asked?'This deletes all your scores and answers. <button class="btn alt" data-act="reset">Delete my progress</button> <button class="btn alt" data-act="keep">Keep it</button>':'<button class="btn alt" data-act="ask">Reset progress</button>')+'</p>':'')+'</div></section>';
 }
 function quiz(){
-  const c=S.cur,i=c.pos,q=BY[c.ids[i]],p=c.pick[i]||[],done=!!c.done[i],ok=done&&good(q,p),two=q.a.length===2,rest=left(c);
+  const c=run(),i=c.pos,q=BY[c.ids[i]],p=c.pick[i]||[],done=!!c.done[i],ok=done&&good(q,p),two=q.a.length===2,rest=left(c),tot=c.ids.length;
+  if(c.ex&&!c.rec)return examQuiz(c,i,q,p,two,tot);
   const src=q.set==='X'?'<span class="tag">Extra question, not official ISTQB</span>':'<span>Official sample exam '+q.set+', question '+esc(q.n)+'</span>';
   const answers=q.opts.map((o,k)=>{
     const l=L[k],on=p.includes(l),r=q.a.includes(l);
     if(!done)return '<button class="an" id="opt-'+l+'" data-act="pick" data-l="'+l+'" aria-pressed="'+on+'"><span class="bb '+(on?'p':'')+'">'+l+'</span>'+text(o.b)+'</button>';
     return '<div class="an '+(r?'right':on?'wrong':'other')+'"><span class="bb '+(r?(on?'ok':'miss'):(on?'no':''))+'">'+l+'</span><div>'+text(o.b)+'<div class="why"><span class="lab">'+(r?'Correct'+(on?', you chose this':''):'Not correct'+(on?', you chose this':''))+'</span>'+(o.why.length?text(o.why):'')+'</div></div></div>';
   }).join('');
-  return '<section class="band"><div class="wrap quiz"><div><div class="strip" aria-hidden="true">'+c.ids.map((_,k)=>'<i class="'+(k===i?'now':c.done[k]?(isRight(c,k)?'ok':'no'):'')+'"></i>').join('')+'</div>'+
-    '<h2 id="qh" tabindex="-1">Question '+(i+1)+' of 20</h2><div class="meta"><span>Chapter '+q.ch+': '+esc(SEC[q.ch].title)+'</span>'+src+'</div>'+
+  return '<section class="band"><div class="wrap quiz"><div><div class="strip" aria-hidden="true" style="--n:'+tot+'">'+c.ids.map((_,k)=>'<i class="'+(k===i?'now':c.done[k]?(isRight(c,k)?'ok':'no'):'')+'"></i>').join('')+'</div>'+
+    (c.ex?'<p class="note" style="margin:0 0 6px">Mock exam review</p>':'')+
+    '<h2 id="qh" tabindex="-1">Question '+(i+1)+' of '+tot+'</h2><div class="meta"><span>Chapter '+q.ch+': '+esc(SEC[q.ch].title)+'</span>'+src+'</div>'+
     '<div class="listen">'+(done?lb('Listen to the question','q','#qh,#stem')+lb('Listen to the answer and explanation','x','#verdict,.ans,.ex'):lb('Listen to the question and options','q','#qh,#stem,.ask,.ans'))+'</div>'+
     '<div id="stem">'+text(q.stem)+'</div>'+
-    (done?'<div class="verdict '+(ok?'':'bad')+'" id="verdict" role="status" tabindex="-1"><h3>'+(ok?'Correct':'Not correct')+'</h3><p>'+(two?'The right answers are ':'The right answer is ')+q.a.join(' and ')+'.'+(ok?'':' You chose '+p.join(' and ')+'.')+'</p></div>':'<p class="ask">Select '+(two?'TWO options. You need both to score the point.':'ONE option.')+'</p>')+
+    (done?'<div class="verdict '+(ok?'':'bad')+'" id="verdict" role="status" tabindex="-1"><h3>'+(ok?'Correct':'Not correct')+'</h3><p>'+(two?'The right answers are ':'The right answer is ')+q.a.join(' and ')+'.'+(ok?'':p.length?' You chose '+p.join(' and ')+'.':' You did not answer this question.')+'</p></div>':'<p class="ask">Select '+(two?'TWO options. You need both to score the point.':'ONE option.')+'</p>')+
     '<div class="ans">'+answers+'</div>'+
     (done?(q.pre.length||q.note?'<section class="ex"><h3>'+(q.set==='X'?'Explanation':'Official explanation')+'</h3>'+text(q.pre)+(q.note?'<p class="note"><span class="tag">Note</span> '+esc(q.note)+'</p>':'')+'</section>':'')+learn(q):'')+
     '<div class="bar acts">'+(i>0?'<button class="btn alt" data-act="go" data-i="'+(i-1)+'">Previous</button>':'')+
     (!done?'<button class="btn" id="check" data-act="check" '+(p.length===q.a.length?'':'disabled')+'>Check answer</button>'+(i<N-1?'<button class="btn alt" data-act="go" data-i="'+(i+1)+'">Skip</button>':'')
-      :rest.length?'<button class="btn" data-act="next">Next question</button>':(c.rec&&i<N-1?'<button class="btn alt" data-act="go" data-i="'+(i+1)+'">Next</button>':'')+'<button class="btn" data-act="result">See the result</button>')+
+      :rest.length?'<button class="btn" data-act="next">Next question</button>':(c.rec&&i<tot-1?'<button class="btn alt" data-act="go" data-i="'+(i+1)+'">Next</button>':'')+'<button class="btn" data-act="result">'+(c.ex?'Back to the result':'See the result')+'</button>')+
     '</div></div><aside class="side">'+sheet(c,'Answers',score(c)+' right, '+rest.length+' left',true,i)+'</aside></div></section>';
 }
+/* a question during the mock exam: no feedback until the end, answers can be changed, questions can be flagged */
+function examQuiz(c,i,q,p,two,tot){
+  const n=c.ids.filter((_,k)=>(c.pick[k]||[]).length).length,fl=c.ids.filter((_,k)=>c.flag[k]).length,blank=tot-n;
+  const answers=q.opts.map((o,k)=>{const l=L[k],on=p.includes(l);return '<button class="an" id="opt-'+l+'" data-act="pick" data-l="'+l+'" aria-pressed="'+on+'"><span class="bb '+(on?'p':'')+'">'+l+'</span>'+text(o.b)+'</button>'}).join('');
+  return '<section class="band"><div class="wrap quiz"><div><div class="ehead" data-noread><div class="erow"><span class="clk">Time left <b class="f" id="clock" role="timer">'+clock(c.end-Date.now())+'</b></span><span>'+n+' of '+tot+' answered'+(fl?', '+fl+' flagged':'')+'</span><button class="btn alt" data-act="endask">Finish exam</button></div>'+
+    '<div class="strip" aria-hidden="true" style="--n:'+tot+'">'+c.ids.map((_,k)=>'<i class="'+(k===i?'now':c.flag[k]?'fl':(c.pick[k]||[]).length?'a':'')+'"></i>').join('')+'</div></div>'+
+    '<p class="sr" id="clock-say" aria-live="assertive"></p>'+
+    (asked?'<div class="confirm" role="alertdialog" aria-labelledby="fin-h"><h3 id="fin-h">Finish the exam now?</h3><p>'+(blank?blank+(blank===1?' question is':' questions are')+' not answered and will score 0. ':'All questions are answered. ')+(fl?fl+(fl===1?' question is':' questions are')+' flagged for review. ':'')+'You cannot change answers after this.</p><div class="acts"><button class="btn" data-act="finish">Finish and see my score</button><button class="btn alt" data-act="keep">Keep going</button></div></div>':'')+
+    '<h2 id="qh" tabindex="-1">Question '+(i+1)+' of '+tot+(c.flag[i]?' <span class="tag">Flagged</span>':'')+'</h2>'+
+    '<div class="listen" style="margin-top:12px">'+lb('Listen to the question and options','q','#qh,#stem,.ask,.ans')+'</div>'+
+    '<div id="stem">'+text(q.stem)+'</div>'+
+    '<p class="ask">Select '+(two?'TWO options. You need both to score the point.':'ONE option.')+'</p>'+
+    '<div class="ans">'+answers+'</div>'+
+    '<div class="bar acts">'+(i>0?'<button class="btn alt" data-act="go" data-i="'+(i-1)+'">Previous</button>':'')+
+    (i<tot-1?'<button class="btn" data-act="go" data-i="'+(i+1)+'">Next</button>':'<button class="btn" data-act="endask">Finish exam</button>')+
+    '<button class="btn alt" data-act="flag" aria-pressed="'+!!c.flag[i]+'">'+(c.flag[i]?'Remove flag':'Flag for review')+'</button></div></div>'+
+    '<aside class="side">'+sheet(c,'Answer sheet',n+' of '+tot+' answered'+(fl?', '+fl+' flagged':''),true,i)+'</aside></div></section>';
+}
+/* the mock exam start page */
+function examHome(){
+  const c=valid(S.exam)?S.exam:null,live=c&&!c.rec?c:null,ex=S.exams,best=ex.length?Math.max(...ex.map(t=>t.s)):0;
+  const n=live?live.ids.filter((_,k)=>(live.pick[k]||[]).length).length:0;
+  const kn={K1:'remember',K2:'understand',K3:'apply'},kc={K1:0,K2:0,K3:0};
+  for(const ch in BLUE)for(const k in BLUE[ch])kc[k]+=BLUE[ch][k];
+  return '<section class="band mint"><div class="wrap home"><div><h1>Mock exam</h1><p class="lead">40 questions and a time limit, built like the real ISTQB® CTFL v4.0 exam. You see no answers until you finish. Then you get your score and every explanation.</p>'+
+    '<div class="scroll"><table class="hist blue"><tr><td>Chapter</td><td>Questions</td></tr>'+
+    Object.keys(BLUE).map(ch=>'<tr><td>'+ch+'. '+esc(SEC[ch].title)+'</td><td>'+Object.values(BLUE[ch]).reduce((a,b)=>a+b,0)+'</td></tr>').join('')+
+    '<tr><td><strong>Total</strong></td><td><strong>'+EN+'</strong></td></tr></table></div>'+
+    '<p class="note">By level: '+Object.keys(kc).map(k=>kc[k]+' '+k+' ('+kn[k]+')').join(', ')+'. This is the same mix as each official sample exam. Each question is worth 1 point. On a “select TWO” question you need both answers to get the point. You pass with '+EPASS+' of '+EN+' (65%).</p>'+
+    '<fieldset class="opts2"><legend class="sr">Time limit</legend><label><input type="radio" name="emins" value="60" '+(S.emins!==75?'checked':'')+'>60 minutes (standard)</label><label><input type="radio" name="emins" value="75" '+(S.emins===75?'checked':'')+'>75 minutes (+25% if English is not your first language)</label></fieldset>'+
+    '<div class="acts">'+(live?'<button class="btn" data-act="eresume">Continue the exam ('+clock(live.end-Date.now())+' left, '+n+' of '+EN+' answered)</button><button class="btn alt" data-act="estart">Start a new exam</button>':'<button class="btn" data-act="estart">Start the exam</button>')+
+    (c&&c.rec?'<button class="btn alt" data-act="eresult">See the last result</button>':'')+'</div>'+
+    '<p class="note">'+(live?'A new exam replaces the unfinished one. ':'')+'Questions come only from the official ISTQB sample exams A–D, including their additional questions, and the ones you have seen least come first. The clock keeps running if you leave this page. When time runs out, the exam ends and your answers are marked.</p></div>'+
+    sheet(c,live?'Current exam':c?'Last exam':'Answer sheet',live?n+' of '+EN+' answered':c?score(c)+' of '+EN+', '+(score(c)>=EPASS?'passed':'not passed'):EPASS+' of '+EN+' to pass (65%)',false,undefined,EN)+
+    '</div></section><section class="band"><div class="wrap"><h2>Your exams</h2>'+
+    (ex.length?'<p class="lead">'+ex.length+(ex.length===1?' exam':' exams')+' finished. Best score: '+best+' of '+EN+'.</p><div class="scroll"><table class="hist"><tr><td>Date</td><td>Time used</td><td>Score</td></tr>'+
+      ex.slice(-10).reverse().map(t=>'<tr><td>'+esc(new Date(t.t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))+'</td><td>'+clock(t.u)+' of '+Number(t.m)+':00</td><td>'+Number(t.s)+' / '+EN+' '+(t.s>=EPASS?'pass':'not passed')+'</td></tr>').join('')+'</table></div>'
+      :'<p class="lead">Your exam scores will appear here.</p>')+'</div></section>';
+}
 function result(){
-  const c=S.cur,s=score(c),bad=c.ids.map((_,i)=>i).filter(i=>!isRight(c,i));
+  const c=run(),s=score(c),tot=c.ids.length,bad=c.ids.map((_,i)=>i).filter(i=>!isRight(c,i)),un=bad.filter(i=>!(c.pick[i]||[]).length).length;
   const chs=[...new Set(c.ids.map(id=>BY[id].ch))].sort();
-  return '<section class="band mint"><div class="wrap home"><div><h1>'+(s>=PASS?'You passed this try':'Not passed yet')+'</h1><p class="score f">'+s+' / 20</p><p>'+Math.round(s/N*100)+'%. You need 13 of 20 (65%), the same percentage as the real exam.</p><div class="prog">'+
+  const head=c.ex?'<h1>'+(s>=EPASS?'You passed the mock exam':'Not passed yet')+'</h1><p class="score f">'+s+' / '+EN+'</p><p>'+Math.round(s/EN*100)+'%. The pass mark is '+EPASS+' of '+EN+' (65%). '+(c.auto?'Time ran out after '+c.mins+' minutes.':'You used '+clock(c.used)+' of '+c.mins+' minutes.')+(un?' '+un+(un===1?' question was':' questions were')+' not answered.':'')+'</p>'
+    :'<h1>'+(s>=PASS?'You passed this try':'Not passed yet')+'</h1><p class="score f">'+s+' / 20</p><p>'+Math.round(s/N*100)+'%. You need 13 of 20 (65%), the same percentage as the real exam.</p>';
+  return '<section class="band mint"><div class="wrap home"><div>'+head+'<div class="prog">'+
     chs.map(ch=>{const k=c.ids.map((_,i)=>i).filter(i=>BY[c.ids[i]].ch===ch),r=k.filter(i=>isRight(c,i)).length;return '<div><span>'+ch+'. '+esc(SEC[ch].title)+'</span><span class="track"><i style="width:'+Math.round(r/k.length*100)+'%"></i></span><b>'+r+'/'+k.length+'</b></div>'}).join('')+
-    '</div><div class="acts"><button class="btn" data-act="again">New try: '+label(c.sel)+'</button><button class="btn alt" data-act="home">Choose chapters</button></div></div>'+
+    '</div><div class="acts">'+(c.ex?'<button class="btn" data-act="estart">Start a new exam</button><button class="btn alt" data-act="exam">Mock exam page</button>':'<button class="btn" data-act="again">New try: '+label(c.sel)+'</button><button class="btn alt" data-act="home">Choose chapters</button>')+'</div></div>'+
     sheet(c,'Marked sheet','Select a row to review it',false,-1)+'</div></section>'+
     '<section class="band"><div class="wrap">'+(bad.length?'<div class="two"><div><h2>Review your mistakes</h2><p class="lead">Each one opens with its explanation and syllabus section.</p><div class="list">'+
-      bad.map(i=>{const q=BY[c.ids[i]],t=q.stem.filter(b=>b.t&&!b.m&&!b.q).pop().t;return '<button class="item" data-act="go" data-i="'+i+'"><b>'+(i+1)+'.</b> '+esc(t)+'</button>'}).join('')+
+      bad.map(i=>{const q=BY[c.ids[i]],t=q.stem.filter(b=>b.t&&!b.m&&!b.q).pop().t;return '<button class="item" data-act="go" data-i="'+i+'"><b>'+(i+1)+'.</b> '+((c.pick[i]||[]).length?'':'<span class="tag">Not answered</span> ')+esc(t)+'</button>'}).join('')+
       '</div></div><div><h2>Sections to read again</h2><p class="lead">These are the syllabus sections behind your mistakes.</p><div class="list">'+
       [...new Set(bad.map(i=>BY[c.ids[i]].sec))].sort().map(k=>'<button class="item" data-act="sec" data-s="'+k+'">'+esc(k+' '+SEC[k].title)+'</button>').join('')+'</div></div></div>'
-      :'<h2>No mistakes. All 20 answers are right.</h2>')+'</div></section>';
+      :'<h2>No mistakes. All '+tot+' answers are right.</h2>')+'</div></section>';
 }
 function syllabus(){
   const list=SYL.filter(s=>s.id[0]===String(readCh)),name=s=>s.id.length>1?s.id+' '+s.title:'Keywords and learning objectives';
   return '<section class="band mint"><div class="wrap"><h1>'+readCh+'. '+esc(SEC[readCh].title)+'</h1><div class="chs">'+[1,2,3,4,5,6].map(c=>'<button data-act="read" data-c="'+c+'" aria-pressed="'+(c===readCh)+'">Chapter '+c+'</button>').join('')+'</div><div class="acts"><button class="btn" data-act="only" data-c="'+readCh+'">Practise chapter '+readCh+'</button>'+(list.length?lb('Listen to chapter '+readCh,'ch'+readCh,'from:s-'+list[0].id.replace(/\./g,'-')):'')+
-    (valid(S.cur)?'<button class="btn alt" data-act="'+(S.cur.rec?'result':'resume')+'">'+(S.cur.rec?'Back to the result':'Back to your try')+'</button>':'')+'</div>'+(valid(S.cur)&&!S.cur.rec?'<p class="note">You have an unfinished try. Practising a chapter starts a new one and replaces it.</p>':'')+'</div></section><section class="band"><div class="wrap read"><nav class="toc" aria-label="Sections">'+
+    (valid(S.exam)&&!S.exam.rec?'<button class="btn alt" data-act="eresume">Back to your exam</button>':valid(S.cur)?'<button class="btn alt" data-act="'+(S.cur.rec?'result':'resume')+'">'+(S.cur.rec?'Back to the result':'Back to your try')+'</button>':'')+'</div>'+(valid(S.cur)&&!S.cur.rec?'<p class="note">You have an unfinished try. Practising a chapter starts a new one and replaces it.</p>':'')+'</div></section><section class="band"><div class="wrap read"><nav class="toc" aria-label="Sections">'+
     list.map(s=>'<button data-act="jump" data-s="'+s.id+'">'+esc(name(s))+'</button>').join('')+'</nav><div>'+
     list.map(s=>{const h=s.id.length>3?'h3':'h2';return '<article class="sec" id="s-'+s.id.replace(/\./g,'-')+'"><'+h+'>'+esc(name(s))+'</'+h+'><p class="note" style="margin:0 0 10px" data-noread>Syllabus v4.0.1, '+pages(s)+'</p>'+lb('Listen from here','s'+s.id,'from:s-'+s.id.replace(/\./g,'-'))+text(s.b)+'</article>'}).join('')+'</div></div></section>';
 }
 function render(){
   TTS.stop();
   if((view==='quiz'||view==='result')&&!valid(S.cur))view='home';
-  app.innerHTML=view==='quiz'?quiz():view==='result'?result():view==='syllabus'?syllabus():home();
-  document.getElementById('tab-practice').toggleAttribute('aria-current',false);
-  document.getElementById('tab-syllabus').toggleAttribute('aria-current',false);
-  document.getElementById(view==='syllabus'?'tab-syllabus':'tab-practice').setAttribute('aria-current','page');
+  if(inExam()&&!valid(S.exam)||view==='eresult'&&!S.exam.rec)view='exam';
+  app.innerHTML=view==='quiz'||view==='equiz'?quiz():view==='result'||view==='eresult'?result():view==='syllabus'?syllabus():view==='exam'?examHome():home();
+  ['practice','exam','syllabus'].forEach(t=>document.getElementById('tab-'+t).toggleAttribute('aria-current',false));
+  document.getElementById('tab-'+(view==='syllabus'?'syllabus':view==='exam'||inExam()?'exam':'practice')).setAttribute('aria-current','page');
 }
 function show(v){view=v;asked=false;render();scrollTo(0,0)}
-function go(i){S.cur.pos=i;save();view='quiz';render();scrollTo(0,0);const h=document.getElementById('qh');if(h)h.focus({preventScroll:true})}
+function go(i){run().pos=i;asked=false;save();view=inExam()?'equiz':'quiz';render();scrollTo(0,0);const h=document.getElementById('qh');if(h)h.focus({preventScroll:true})}
 function jump(id){const e=document.getElementById('s-'+id.replace(/\./g,'-'));if(e)e.scrollIntoView()}
 function refocus(sel){const e=app.querySelector(sel);if(e)e.focus({preventScroll:true})}
 function pick(l){
-  const c=S.cur,i=c.pos,q=BY[c.ids[i]];
+  const c=run(),i=c.pos,q=BY[c.ids[i]];
   if(c.done[i]||L.indexOf(l)>=q.opts.length)return;
   let p=(c.pick[i]||[]).slice();
   if(p.includes(l))p=p.filter(x=>x!==l);
@@ -726,7 +854,14 @@ const ACT={
   again:()=>start(S.cur.sel),
   only:d=>{S.sel=[+d.c];start(S.sel)},
   resume:()=>show('quiz'),
-  result:()=>show('result'),
+  result:()=>show(inExam()?'eresult':'result'),
+  exam:()=>show('exam'),
+  estart:startExam,
+  eresume:()=>show('equiz'),
+  eresult:()=>show('eresult'),
+  flag:()=>{const c=S.exam;if(c.rec)return;c.flag[c.pos]=c.flag[c.pos]?0:1;save();render();refocus('[data-act=flag]')},
+  endask:()=>{asked=true;render();const d=app.querySelector('.confirm');if(d){d.scrollIntoView({block:'center'});refocus('[data-act=finish]')}},
+  finish:()=>finish(false),
   go:d=>go(+d.i),
   pick:d=>pick(d.l),
   check,next,
@@ -751,10 +886,10 @@ const ACT={
   voices:()=>TTS.setup()
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&QS.length&&ACT[b.dataset.act])ACT[b.dataset.act](b.dataset)});
-document.addEventListener('change',e=>{if(e.target.name==='mode'){S.mode=e.target.value;save()}});
+document.addEventListener('change',e=>{if(e.target.name==='mode'){S.mode=e.target.value;save()}if(e.target.name==='emins'){S.emins=+e.target.value;save()}});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&(TTS.on||!document.getElementById('player').hidden)){TTS.stop();return}
-  if(view!=='quiz'||!valid(S.cur)||(e.target.closest&&e.target.closest('select,input,textarea'))||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(view!=='quiz'&&view!=='equiz'||!valid(run())||(e.target.closest&&e.target.closest('select,input,textarea'))||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase(),n='12345'.indexOf(k);
   if(k.length===1&&L.includes(k))pick(k);
   else if(k.length===1&&n>=0)pick(L[n]);
@@ -766,6 +901,7 @@ async function boot(){
     else [QS,SYL]=await Promise.all(['questions.json','syllabus.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json()})));
     QS.forEach(q=>{BY[q.id]=q});
     SYL.forEach(s=>{SEC[s.id]=s});
+    tick();
     render();
     connect();
   }catch(e){
