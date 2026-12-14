@@ -1,0 +1,38 @@
+# CTFL Exam Practice
+
+A study app for the **ISTQB® Certified Tester Foundation Level (CTFL) v4.0** exam, available as a web app and as an Android app.
+
+**Try it in the browser:** https://electon3r.github.io/ctfl-exam-practice/
+**Download for Android:** [latest release (APK)](https://github.com/ElectoN3r/ctfl-exam-practice/releases/latest)
+
+## What it does
+
+- Practice sessions of 20 questions, drawn from the official ISTQB CTFL v4.0 sample exams A–D plus 18 extra questions.
+- After each answer you see an explanation and the syllabus section it relates to.
+- Questions and syllabus text can be read aloud. The browser uses Web Speech; Android uses the phone's own text-to-speech engine.
+- Progress is kept in the browser's local storage. The app has no server, no account and no tracking.
+- Designed to look like a machine-read exam answer sheet with filled-in bubbles.
+
+## How it is built
+
+| Part | Files | Notes |
+|---|---|---|
+| Web app | [`CTFL-practice.html`](CTFL-practice.html) | One self-contained HTML file (questions, figures, styles and script inline) that also works offline. |
+| Android app | [`android-app/`](android-app/) | A minimal Java `WebView` shell (min SDK 26, target SDK 35) that loads the same HTML from the APK's assets. |
+| Speech bridge | [`SpeechBridge.java`](android-app/src/org/personal/ctflpractice/SpeechBridge.java) | Gives the page Android's text-to-speech through a JavaScript interface, because Android's WebView has no `speechSynthesis`. |
+
+The Android build uses no Gradle or Android Studio. [`Build-Apk.ps1`](android-app/Build-Apk.ps1) calls the SDK tools directly (`aapt2` → `javac` → `d8` → `zipalign` → `apksigner`):
+
+```powershell
+./android-app/Build-Apk.ps1 `
+  -SourceHtml  ./CTFL-practice.html `
+  -AndroidJar  "$env:ANDROID_HOME/platforms/android-35/android.jar" `
+  -BuildTools  "$env:ANDROID_HOME/build-tools/35.0.0" `
+  -OutputApk   ./CTFL-Exam-Practice.apk
+```
+
+The script signs with a local development key it generates itself, so the APK is for sideloading and is not a Play Store build.
+
+## Sources and disclaimer
+
+Questions and syllabus extracts come from the ISTQB® Certified Tester Foundation Level Syllabus v4.0.1 and the ISTQB® CTFL v4.0 Sample Exams A v1.7, B v1.7, C v1.6 and D v1.5. © International Software Testing Qualifications Board and the authors named in those documents. They are used here for non-commercial study. ISTQB® is a registered trademark of the International Software Testing Qualifications Board. ISTQB has not made or approved this project. The official documents are available from [istqb.org](https://www.istqb.org/).
