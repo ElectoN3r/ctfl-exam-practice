@@ -1,6 +1,3 @@
-# Official ISTQB documents: download them from istqb.org, not from here
-*.pdf
-
 # Build output and signing keys
 android-app/build/
 *.apk

@@ -33,6 +33,20 @@ The Android build uses no Gradle or Android Studio. [`Build-Apk.ps1`](android-ap
 
 The script signs with a local development key it generates itself, so the APK is for sideloading and is not a Play Store build.
 
+## Study documents
+
+These are the official ISTQB documents the questions come from, kept in [`istqb-documents/`](istqb-documents/):
+
+| Document | Questions | Answers |
+|---|---|---|
+| CTFL Syllabus v4.0.1 | [Syllabus (PDF)](istqb-documents/syllabus/ISTQB_CTFL_Syllabus_v4.0.1.pdf) | |
+| Sample Exam A v1.7 | [Questions](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-A-Questions_v1.7.pdf) | [Answers](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-A-Answers_v1.7.pdf) |
+| Sample Exam B v1.7 | [Questions](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-B-Questions_v1.7.pdf) | [Answers](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-B-Answers_v1.7.pdf) |
+| Sample Exam C v1.6 | [Questions](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-C-Questions_v1.6.pdf) | [Answers](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-C-Answers_v1.6.pdf) |
+| Sample Exam D v1.5 | [Questions](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-D-Questions_v1.5.pdf) | [Answers](istqb-documents/sample-exams/ISTQB_CTFL_v4.0_Sample-Exam-D-Answers_v1.5.pdf) |
+
+The documents are unchanged copies. ISTQB publishes them for free, and the latest versions are always on [istqb.org](https://www.istqb.org/).
+
 ## Sources and disclaimer
 
 Questions and syllabus extracts come from the ISTQB® Certified Tester Foundation Level Syllabus v4.0.1 and the ISTQB® CTFL v4.0 Sample Exams A v1.7, B v1.7, C v1.6 and D v1.5. © International Software Testing Qualifications Board and the authors named in those documents. They are used here for non-commercial study. ISTQB® is a registered trademark of the International Software Testing Qualifications Board. ISTQB has not made or approved this project. The official documents are available from [istqb.org](https://www.istqb.org/).
