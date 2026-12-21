@@ -212,12 +212,22 @@ td,th{padding:6px 5px}
 .blue{max-width:520px}
 .blue td:last-child{text-align:right}
 .btn.alt[aria-pressed=true]{background:var(--hi);color:var(--ink);border-color:var(--ink)}
+.bank-chapter+.bank-chapter{margin-top:32px}
+.bank-chapter>h2{scroll-margin-top:12px}
+.bank-topic{margin-top:20px}
+.bank-topic h3{padding:10px 12px;background:var(--field);border-radius:6px}
+.bank-question{padding-block:18px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.bank-question h4{margin:0 0 8px;font-size:15px;color:var(--soft)}
+.bank-question .ans{margin-top:14px}
+.bank-question .ex{margin:12px 0 0}
+.bank-question .ex>p:first-child{margin-bottom:6px}
 </style>
 
 <nav class="band top"><div class="wrap">
   <b class="f">CTFL Exam Practice</b>
   <button class="tab" id="tab-practice" data-act="home">Practice</button>
   <button class="tab" id="tab-exam" data-act="exam">Mock exam</button>
+  <button class="tab" id="tab-answers" data-act="answers">Questions &amp; answers</button>
   <button class="tab" id="tab-syllabus" data-act="syllabus">Read the syllabus</button>
   <button class="tab" id="tab-voice" data-act="voices" aria-haspopup="dialog">Voice</button>
   <label class="eye" for="warm-level">Blue light filter
@@ -801,6 +811,37 @@ function result(){
       [...new Set(bad.map(i=>BY[c.ids[i]].sec))].sort().map(k=>'<button class="item" data-act="sec" data-s="'+k+'">'+esc(k+' '+SEC[k].title)+'</button>').join('')+'</div></div></div>'
       :'<h2>No mistakes. All '+tot+' answers are right.</h2>')+'</div></section>';
 }
+function bankQuestion(q){
+  const source=q.set==='X'?'Extra practice question '+q.n+' (unofficial)':'Sample exam '+q.set+' · Question '+q.n;
+  const answers=q.a.map(l=>{
+    const o=q.opts[L.indexOf(l)];
+    return '<div class="an right"><span class="bb ok">'+l+'</span><div>'+text(o.b)+
+      (o.why.length?'<div class="why">'+text(o.why)+'</div>':'')+'</div></div>';
+  }).join('');
+  return '<article class="bank-question" id="answer-'+esc(q.id)+'"><h4>'+esc(source)+'</h4>'+text(q.stem)+
+    '<div class="ans"><p class="lab">Correct '+(q.a.length===1?'answer':'answers')+'</p>'+answers+'</div>'+
+    (q.pre.length?'<div class="ex"><p><strong>Explanation</strong></p>'+text(q.pre)+'</div>':'')+
+    (q.note?'<p class="note">'+esc(q.note)+'</p>':'')+'</article>';
+}
+function answerBank(){
+  const topics=new Map();
+  for(const q of QS){
+    if(!topics.has(q.sec))topics.set(q.sec,[]);
+    topics.get(q.sec).push(q);
+  }
+  const chapters=SYL.filter(s=>s.id.length===1);
+  const nav=chapters.map(c=>'<button data-act="jump" data-s="'+c.id+'">'+esc(c.id+'. '+c.title)+'</button>').join('');
+  const groups=chapters.map(c=>{
+    const sections=SYL.filter(s=>s.id.startsWith(c.id+'.')&&topics.has(s.id));
+    const content=sections.map(s=>'<section class="bank-topic"><h3>'+esc(s.id+' '+s.title)+'</h3>'+
+      topics.get(s.id).map(bankQuestion).join('')+'</section>').join('');
+    return '<section class="bank-chapter" aria-labelledby="s-'+c.id+'"><h2 id="s-'+c.id+'" tabindex="-1">'+
+      esc(c.id+'. '+c.title)+'</h2>'+content+'</section>';
+  }).join('');
+  return '<section class="band mint"><div class="wrap"><h1>Questions &amp; answers</h1><p>'+
+    QS.length+' questions with correct answers and explanations, grouped by syllabus topic.</p></div></section>'+
+    '<div class="band"><div class="wrap read"><nav class="toc" aria-label="Jump to chapter">'+nav+'</nav><div>'+groups+'</div></div></div>';
+}
 function syllabus(){
   const list=SYL.filter(s=>s.id[0]===String(readCh)),name=s=>s.id.length>1?s.id+' '+s.title:'Keywords and learning objectives';
   return '<section class="band mint"><div class="wrap"><h1>'+readCh+'. '+esc(SEC[readCh].title)+'</h1><div class="chs">'+[1,2,3,4,5,6].map(c=>'<button data-act="read" data-c="'+c+'" aria-pressed="'+(c===readCh)+'">Chapter '+c+'</button>').join('')+'</div><div class="acts"><button class="btn" data-act="only" data-c="'+readCh+'">Practise chapter '+readCh+'</button>'+(list.length?lb('Listen to chapter '+readCh,'ch'+readCh,'from:s-'+list[0].id.replace(/\./g,'-')):'')+
@@ -812,13 +853,19 @@ function render(){
   TTS.stop();
   if((view==='quiz'||view==='result')&&!valid(S.cur))view='home';
   if(inExam()&&!valid(S.exam)||view==='eresult'&&!S.exam.rec)view='exam';
-  app.innerHTML=view==='quiz'||view==='equiz'?quiz():view==='result'||view==='eresult'?result():view==='syllabus'?syllabus():view==='exam'?examHome():home();
-  ['practice','exam','syllabus'].forEach(t=>document.getElementById('tab-'+t).toggleAttribute('aria-current',false));
-  document.getElementById('tab-'+(view==='syllabus'?'syllabus':view==='exam'||inExam()?'exam':'practice')).setAttribute('aria-current','page');
+  app.innerHTML=view==='quiz'||view==='equiz'?quiz():view==='result'||view==='eresult'?result():view==='syllabus'?syllabus():view==='answers'?answerBank():view==='exam'?examHome():home();
+  const tab=view==='exam'||inExam()?'exam':view==='syllabus'||view==='answers'?view:'practice';
+  document.querySelector('.top [aria-current]')?.removeAttribute('aria-current');
+  document.getElementById('tab-'+tab).setAttribute('aria-current','page');
 }
 function show(v){view=v;asked=false;render();scrollTo(0,0)}
 function go(i){run().pos=i;asked=false;save();view=inExam()?'equiz':'quiz';render();scrollTo(0,0);const h=document.getElementById('qh');if(h)h.focus({preventScroll:true})}
-function jump(id){const e=document.getElementById('s-'+id.replace(/\./g,'-'));if(e)e.scrollIntoView()}
+function jump(id){
+  const e=document.getElementById('s-'+id.replace(/\./g,'-'));
+  if(!e)return;
+  if(view==='answers')e.focus({preventScroll:true});
+  e.scrollIntoView();
+}
 function refocus(sel){const e=app.querySelector(sel);if(e)e.focus({preventScroll:true})}
 function pick(l){
   const c=run(),i=c.pos,q=BY[c.ids[i]];
@@ -847,6 +894,7 @@ function check(){
 function next(){const c=S.cur,r=left(c);if(!r.length)return show('result');const n=r.find(x=>x>c.pos);go(n===undefined?r[0]:n)}
 const ACT={
   home:()=>show('home'),
+  answers:()=>show('answers'),
   syllabus:()=>show('syllabus'),
   all:()=>{S.sel=[];save();render();refocus('[data-act=all]')},
   ch:d=>{const c=+d.c;S.sel=S.sel.includes(c)?S.sel.filter(x=>x!==c):S.sel.concat(c).sort();if(S.sel.length===6)S.sel=[];save();render();refocus('[data-act=ch][data-c="'+c+'"]')},
