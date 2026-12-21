@@ -236,8 +236,11 @@ td,th{padding:6px 5px}
   <button class="tab" id="tab-answers" data-act="answers">Questions &amp; answers</button>
   <button class="tab" id="tab-syllabus" data-act="syllabus">Read the syllabus</button>
   <button class="tab" id="tab-voice" data-act="voices" aria-haspopup="dialog">Voice</button>
+  <label class="eye" for="display-theme">Appearance
+    <select id="display-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  </label>
   <label class="eye" for="warm-level">Blue light filter
-    <select id="warm-level"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="night">Night (dark)</option></select>
+    <select id="warm-level"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="night">Night tint</option></select>
   </label>
 </div></nav>
 <main id="app"><div class="band"><div class="wrap" role="status">Loading the questions…</div></div></main>
@@ -269,19 +272,32 @@ const N=20,PASS=13,L='abcde',WEIGHT={1:8,2:6,3:4,4:11,5:9,6:2},KEY='ctfl-practic
 const EN=40,EPASS=26,BLUE={1:{K1:2,K2:6},2:{K1:2,K2:4},3:{K1:2,K2:2},4:{K2:6,K3:5},5:{K1:1,K2:5,K3:3},6:{K1:1,K2:1}};
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* blue light filter: a setting for this browser, kept apart from study progress */
-const WARM='ctfl-blue-light',LEVELS=['off','low','medium','high','night'],root=document.documentElement,hostTheme=root.getAttribute('data-theme');
-function setWarm(v){
-  root.dataset.warm=v;
-  if(v==='night')root.setAttribute('data-theme','dark');
-  else if(hostTheme)root.setAttribute('data-theme',hostTheme);
-  else root.removeAttribute('data-theme');
-  document.getElementById('warm-level').value=v;
+/* Display preferences are kept apart from study progress. */
+const WARM='ctfl-blue-light',THEME='ctfl-display-theme',root=document.documentElement,hostTheme=root.dataset.theme;
+const warmControl=document.getElementById('warm-level'),themeControl=document.getElementById('display-theme');
+function displayPreference(control,key,fallback){
+  try{
+    const saved=localStorage.getItem(key);
+    if([...control.options].some(o=>o.value===saved))return saved;
+  }catch(e){}
+  return fallback;
 }
-let warm='high';
-try{const w=localStorage.getItem(WARM);if(LEVELS.includes(w))warm=w}catch(e){}
-setWarm(warm);
-document.getElementById('warm-level').addEventListener('change',e=>{setWarm(e.target.value);try{localStorage.setItem(WARM,e.target.value)}catch(x){}});
+function updateDisplay(){
+  const warm=warmControl.value,theme=themeControl.value;
+  const active=theme==='system'?(warm==='night'?'dark':hostTheme):theme;
+  root.dataset.warm=warm;
+  if(active)root.dataset.theme=active;
+  else delete root.dataset.theme;
+}
+warmControl.value=displayPreference(warmControl,WARM,'high');
+themeControl.value=displayPreference(themeControl,THEME,'system');
+updateDisplay();
+for(const [control,key] of [[warmControl,WARM],[themeControl,THEME]]){
+  control.addEventListener('change',()=>{
+    updateDisplay();
+    try{localStorage.setItem(key,control.value)}catch(e){}
+  });
+}
 /* read aloud: the browser's own voices, the most human-sounding one first.
    Text is cleaned for speech and sent a sentence or two at a time, so long sections never cut off
    and the block being read is highlighted. Pause works by stopping and restarting the current sentence,

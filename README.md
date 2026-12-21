@@ -13,6 +13,7 @@ A study app for the **ISTQB® Certified Tester Foundation Level (CTFL) v4.0** ex
 - After each answer you see an explanation and the syllabus section it relates to.
 - Questions and syllabus text can be read aloud. The browser uses Web Speech; Android uses the phone's own text-to-speech engine.
 - Progress is kept in the browser's local storage. The app has no server, no account and no tracking.
+- **Appearance:** choose Light, Dark or System and adjust the blue light filter. Display preferences are saved in the browser.
 - Designed to look like a machine-read exam answer sheet with filled-in bubbles.
 
 ## How it is built
