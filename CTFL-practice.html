@@ -212,8 +212,14 @@ td,th{padding:6px 5px}
 .blue{max-width:520px}
 .blue td:last-child{text-align:right}
 .btn.alt[aria-pressed=true]{background:var(--hi);color:var(--ink);border-color:var(--ink)}
-.bank-chapter+.bank-chapter{margin-top:32px}
-.bank-chapter>h2{scroll-margin-top:12px}
+.bank-results{display:grid;gap:32px}
+.bank-filters{position:sticky;top:12px;border:1px solid var(--line);border-radius:8px;padding:12px}
+.bank-filters h2{font-size:20px;margin-bottom:8px}
+.bank-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--bg)}
+.bank-filter:hover,.bank-filter[aria-pressed=true]{background:var(--field)}
+.bank-filter[aria-pressed=true]{box-shadow:inset 3px 0 var(--green);font-weight:700}
+.bank-filter-count{font-variant-numeric:tabular-nums}
+@media(max-width:899px){.bank-filters{position:static}}
 .bank-topic{margin-top:20px}
 .bank-topic h3{padding:10px 12px;background:var(--field);border-radius:6px}
 .bank-question{padding-block:18px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -534,6 +540,7 @@ const TTS=(()=>{
 const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const lb=(label,g,read)=>'<button class="speak" data-act="listen" data-g="'+esc(g)+'" data-read="'+esc(read)+'" data-label="'+esc(label)+'" aria-pressed="false">'+ICON+'<span>'+esc(label)+'</span></button>';
 let QS=[],BY={},SYL=[],SEC={},IMG=null,view='home',readCh=1,asked=false;
+const bankChapters=new Set();
 const blank=()=>({v:1,ep:0,at:0,stats:{},tries:[],cur:null,last:null,sel:[],mode:'new',exam:null,exams:[],emins:60});
 let S=blank();
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v===1)S=Object.assign(blank(),x)}catch(e){}
@@ -830,17 +837,39 @@ function answerBank(){
     topics.get(q.sec).push(q);
   }
   const chapters=SYL.filter(s=>s.id.length===1);
-  const nav=chapters.map(c=>'<button data-act="jump" data-s="'+c.id+'">'+esc(c.id+'. '+c.title)+'</button>').join('');
+  const all='<button class="bank-filter" data-act="filter-bank" data-c="" aria-controls="bank-results"><span>All chapters</span>'+
+    '<span class="bank-filter-count">'+QS.length+'<span class="sr"> questions</span></span></button>';
   const groups=chapters.map(c=>{
     const sections=SYL.filter(s=>s.id.startsWith(c.id+'.')&&topics.has(s.id));
+    const count=sections.reduce((n,s)=>n+topics.get(s.id).length,0);
+    const filter='<button class="bank-filter" data-act="filter-bank" data-c="'+c.id+'" aria-controls="bank-chapter-'+c.id+'"><span>'+
+      esc(c.id+'. '+c.title)+'</span><span class="bank-filter-count">'+count+'<span class="sr"> questions</span></span></button>';
     const content=sections.map(s=>'<section class="bank-topic"><h3>'+esc(s.id+' '+s.title)+'</h3>'+
       topics.get(s.id).map(bankQuestion).join('')+'</section>').join('');
-    return '<section class="bank-chapter" aria-labelledby="s-'+c.id+'"><h2 id="s-'+c.id+'" tabindex="-1">'+
+    const group='<section class="bank-chapter" id="bank-chapter-'+c.id+'" data-c="'+c.id+'" data-count="'+count+
+      '" aria-labelledby="bank-heading-'+c.id+'"><h2 id="bank-heading-'+c.id+'">'+
       esc(c.id+'. '+c.title)+'</h2>'+content+'</section>';
-  }).join('');
+    return {filter,group};
+  });
   return '<section class="band mint"><div class="wrap"><h1>Questions &amp; answers</h1><p>'+
-    QS.length+' questions with correct answers and explanations, grouped by syllabus topic.</p></div></section>'+
-    '<div class="band"><div class="wrap read"><nav class="toc" aria-label="Jump to chapter">'+nav+'</nav><div>'+groups+'</div></div></div>';
+    'Correct answers and explanations, grouped by syllabus topic.</p></div></section>'+
+    '<div class="band"><div class="wrap read"><aside class="bank-filters" aria-labelledby="bank-filter-heading">'+
+    '<h2 id="bank-filter-heading">Filter by chapter</h2><p class="note">Select one or more chapters.</p>'+
+    all+groups.map(c=>c.filter).join('')+'<p class="note" id="bank-count" role="status"></p></aside>'+
+    '<div class="bank-results" id="bank-results">'+groups.map(c=>c.group).join('')+'</div></div></div>';
+}
+function updateBankFilter(){
+  const all=bankChapters.size===0;
+  for(const button of app.querySelectorAll('.bank-filter')){
+    const chapter=button.dataset.c;
+    button.setAttribute('aria-pressed',chapter?bankChapters.has(chapter):all);
+  }
+  let count=0;
+  for(const section of app.querySelectorAll('.bank-chapter')){
+    section.hidden=!all&&!bankChapters.has(section.dataset.c);
+    if(!section.hidden)count+=Number(section.dataset.count);
+  }
+  app.querySelector('#bank-count').textContent='Showing '+count+' of '+QS.length+' questions';
 }
 function syllabus(){
   const list=SYL.filter(s=>s.id[0]===String(readCh)),name=s=>s.id.length>1?s.id+' '+s.title:'Keywords and learning objectives';
@@ -854,18 +883,14 @@ function render(){
   if((view==='quiz'||view==='result')&&!valid(S.cur))view='home';
   if(inExam()&&!valid(S.exam)||view==='eresult'&&!S.exam.rec)view='exam';
   app.innerHTML=view==='quiz'||view==='equiz'?quiz():view==='result'||view==='eresult'?result():view==='syllabus'?syllabus():view==='answers'?answerBank():view==='exam'?examHome():home();
+  if(view==='answers')updateBankFilter();
   const tab=view==='exam'||inExam()?'exam':view==='syllabus'||view==='answers'?view:'practice';
   document.querySelector('.top [aria-current]')?.removeAttribute('aria-current');
   document.getElementById('tab-'+tab).setAttribute('aria-current','page');
 }
 function show(v){view=v;asked=false;render();scrollTo(0,0)}
 function go(i){run().pos=i;asked=false;save();view=inExam()?'equiz':'quiz';render();scrollTo(0,0);const h=document.getElementById('qh');if(h)h.focus({preventScroll:true})}
-function jump(id){
-  const e=document.getElementById('s-'+id.replace(/\./g,'-'));
-  if(!e)return;
-  if(view==='answers')e.focus({preventScroll:true});
-  e.scrollIntoView();
-}
+function jump(id){const e=document.getElementById('s-'+id.replace(/\./g,'-'));if(e)e.scrollIntoView()}
 function refocus(sel){const e=app.querySelector(sel);if(e)e.focus({preventScroll:true})}
 function pick(l){
   const c=run(),i=c.pos,q=BY[c.ids[i]];
@@ -895,6 +920,12 @@ function next(){const c=S.cur,r=left(c);if(!r.length)return show('result');const
 const ACT={
   home:()=>show('home'),
   answers:()=>show('answers'),
+  'filter-bank':d=>{
+    if(!d.c)bankChapters.clear();
+    else if(bankChapters.has(d.c))bankChapters.delete(d.c);
+    else bankChapters.add(d.c);
+    updateBankFilter();
+  },
   syllabus:()=>show('syllabus'),
   all:()=>{S.sel=[];save();render();refocus('[data-act=all]')},
   ch:d=>{const c=+d.c;S.sel=S.sel.includes(c)?S.sel.filter(x=>x!==c):S.sel.concat(c).sort();if(S.sel.length===6)S.sel=[];save();render();refocus('[data-act=ch][data-c="'+c+'"]')},
