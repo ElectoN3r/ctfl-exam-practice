@@ -10,6 +10,7 @@ A study app for the **ISTQB® Certified Tester Foundation Level (CTFL) v4.0** ex
 - **Mock exam:** a timed simulation of the real exam with 40 questions in 60 minutes, or 75 minutes with the +25% allowance for non-native speakers. Questions are drawn only from the official sample exams, following the same blueprint each sample exam uses: 8 / 6 / 4 / 11 / 9 / 2 questions for chapters 1–6, and 8 K1 / 24 K2 / 8 K3. No answers are shown until you finish or the time runs out. You can change answers, flag questions for review and use an answer sheet to jump around. The pass mark is 26/40 (65%), and you get a chapter breakdown and a review of every question.
 - Practice sessions of 20 questions, drawn from the official ISTQB CTFL v4.0 sample exams A–D plus 18 extra questions.
 - **Questions & answers:** filter the question bank by one or more syllabus chapters. Each chapter shows its question count and how many of the 40 exam questions come from it, and the matching questions are grouped by topic with the correct answers and explanations.
+- **Key points:** a short summary of each chapter in simple words, with everyday examples, small diagrams, worked sums and a “Remember” line for each topic. Written from the syllabus, not official.
 - After each answer you see an explanation and the syllabus section it relates to.
 - Questions and syllabus text can be read aloud. The browser uses Web Speech; Android uses the phone's own text-to-speech engine.
 - Progress is kept in the browser's local storage. The app has no server, no account and no tracking.

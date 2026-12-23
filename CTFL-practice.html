@@ -229,6 +229,51 @@ td,th{padding:6px 5px}
 .bank-question .ans{margin-top:14px}
 .bank-question .ex{margin:12px 0 0}
 .bank-question .ex>p:first-child{margin-bottom:6px}
+
+/* key points */
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.key{border:2px solid var(--green);border-radius:10px;padding:16px clamp(12px,1.6vw,22px);display:grid;gap:14px;overflow-wrap:anywhere}
+.key h2{font-size:24px}
+.key ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.key table{width:100%}
+.krem{background:var(--hi);border-radius:6px;padding:10px 12px}
+.klink{justify-self:start;border:0;background:none;color:var(--green);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:44px;text-align:left}
+.kviz{display:grid;gap:12px}
+.kflow{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+.kflow li{position:relative;border:1.5px solid var(--green);border-radius:8px;background:var(--field2);padding:8px 12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:center}
+.kflow li+li::before{content:"↓";position:absolute;left:0;right:0;top:-24px;text-align:center;line-height:24px;color:var(--green);font-weight:700}
+.plain .kflow{gap:8px}
+.plain .kflow li+li::before{content:none}
+.kpair{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.kpair>div{background:var(--field2);border-top:4px solid var(--green);border-radius:6px;padding:10px 12px}
+.kpair>div:nth-child(even){border-top-color:var(--pencil)}
+.kpair p{margin-top:4px}
+.kbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;font-size:14px;border:1.5px solid var(--green);border-radius:8px;overflow:hidden}
+.kbar span{display:grid;justify-items:center;gap:4px;padding:8px 2px;background:var(--field2)}
+.kbar span+span{border-left:1.5px solid var(--green)}
+.kbar .bad{background:repeating-linear-gradient(45deg,var(--field2) 0 7px,var(--bg) 7px 14px)}
+.kbar i,.kline span{font-style:normal;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2px solid var(--line);font-weight:700}
+.kbar i,.kline .on{background:var(--pencil);border-color:var(--pencil);color:var(--bg)}
+.kline{display:grid;gap:10px}
+.kline div{display:flex;gap:14px;align-items:center}
+.kline b{width:70px}
+.kline .edge{background:var(--green);border-color:var(--green);color:var(--on)}
+.kpyr{display:grid;justify-items:center;gap:4px;text-align:center}
+.kpyr span{display:grid;background:var(--field);border:1.5px solid var(--green);border-radius:6px;padding:8px 6px;width:100%;font-weight:700}
+.kpyr span:nth-child(1){width:40%}
+.kpyr span:nth-child(2){width:68%}
+.kpyr i{font-style:normal;font-weight:400;font-size:14px}
+.kquad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:15px}
+.kquad>div{background:var(--field2);border:1.5px solid var(--green);border-radius:6px;padding:10px}
+.kquad b{display:block;margin-bottom:4px}
+.ksvg{width:100%;max-width:400px;height:auto;margin-inline:auto;display:block}
+.ksvg rect,.ksvg path{fill:var(--field2);stroke:var(--green);stroke-width:2}
+.ksvg path[marker-end]{fill:none}
+.ksvg marker path{fill:var(--green);stroke:none}
+.ksvg .miss{stroke-dasharray:6 5}
+.ksvg text{fill:var(--ink);font:700 15px "Atkinson Hyperlegible",system-ui,sans-serif;text-anchor:middle}
+.kform{border:1.5px dashed var(--green);border-radius:6px;padding:10px 12px;display:grid;gap:6px}
+@media(max-width:899px){.keys{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <nav class="band top"><div class="wrap">
@@ -236,6 +281,7 @@ td,th{padding:6px 5px}
   <button class="tab" id="tab-practice" data-act="home">Practice</button>
   <button class="tab" id="tab-exam" data-act="exam">Mock exam</button>
   <button class="tab" id="tab-answers" data-act="answers">Questions &amp; answers</button>
+  <button class="tab" id="tab-keys" data-act="keys">Key points</button>
   <button class="tab" id="tab-syllabus" data-act="syllabus">Read the syllabus</button>
   <button class="tab" id="tab-voice" data-act="voices" aria-haspopup="dialog">Voice</button>
   <label class="eye" for="display-theme">Appearance
@@ -897,13 +943,116 @@ function syllabus(){
     list.map(s=>'<button data-act="jump" data-s="'+s.id+'">'+esc(name(s))+'</button>').join('')+'</nav><div>'+
     list.map(s=>{const h=s.id.length>3?'h3':'h2';return '<article class="sec" id="s-'+s.id.replace(/\./g,'-')+'"><'+h+'>'+esc(name(s))+'</'+h+'><p class="note" style="margin:0 0 10px" data-noread>Syllabus v4.0.1, '+pages(s)+'</p>'+lb('Listen from here','s'+s.id,'from:s-'+s.id.replace(/\./g,'-'))+text(s.b)+'</article>'}).join('')+'</div></div></section>';
 }
+/* key points: short summaries written from syllabus v4.0.1, with everyday examples */
+const flow=a=>'<ol class="kflow">'+a.map(x=>'<li><b>'+x[0]+'</b>'+(x[1]?'<span>'+x[1]+'</span>':'')+'</li>').join('')+'</ol>';
+const pair=a=>'<div class="kpair">'+a.map(x=>'<div><b>'+x[0]+'</b><p>'+x[1]+'</p></div>').join('')+'</div>';
+const grid=(h,r)=>'<div class="scroll"><table class="ktable">'+[h].concat(r).map(x=>'<tr>'+x.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>';
+const KEYS={
+1:[
+{s:'1.2.3',t:'Error, defect, failure',v:flow([['Root cause','The cook is tired'],['Error','They misread the recipe'],['Defect','Salt is written instead of sugar'],['Failure','The cake tastes salty']]),
+ p:['A person makes an <b>error</b>. It puts a <b>defect</b> in the work product. Running the defect may cause a <b>failure</b>.','Not every defect causes a failure. Failures can also come from the environment, such as radiation.'],r:'People make errors, code has defects, users see failures.'},
+{s:'1.1.2',t:'Testing or debugging?',v:pair([['Testing','The smoke alarm rings. It tells you there is a problem.'],['Debugging','You find the fire and put it out: reproduce, diagnose, fix.']]),
+ p:['After the fix, <b>confirmation testing</b> checks that the problem is gone.','Static testing finds the defect directly, so there is nothing to reproduce or diagnose.'],r:'Testing finds. Debugging fixes.'},
+{s:'1.1',t:'Verification or validation?',v:pair([['Verification','The house matches the drawing. Did we build it right?'],['Validation','The family can live in it happily. Did we build the right thing?']]),
+ p:['Verification checks specified <b>requirements</b>.','Validation checks the real <b>needs</b> of users and other stakeholders.'],r:'Verification = the document. Validation = the person.'},
+{s:'1.2.2',t:'Testing or quality assurance?',v:pair([['Testing (quality control)','Taste the soup and correct it. Looks at the <b>product</b>.'],['Quality assurance','Improve the recipe and the kitchen. Looks at the <b>process</b>.']]),
+ p:['Testing is corrective. QA is preventive.','QA is the responsibility of everyone on the project.'],r:'QA prevents through the process. Testing checks the product.'},
+{s:'1.3',t:'The seven testing principles',v:grid(['Principle','Picture it'],[['1. Testing shows the presence, not the absence of defects','You found no mosquito. That does not prove the room has none.'],['2. Exhaustive testing is impossible','You cannot try every possible password.'],['3. Early testing saves time and money','Fix a wall on the drawing, not after it is built.'],['4. Defects cluster together','Most crumbs are under the dinner table.'],['5. Tests wear out','The same exam every year stops finding what students do not know.'],['6. Testing is context dependent','You check a plane and a toy car differently.'],['7. Absence-of-defects fallacy','A perfect umbrella is no use to someone who needs a boat.']]),
+ p:['Learn to match a short story to the right principle. That is how the exam often asks.'],r:'Principle 1: no defects found is not proof. Principle 7: no defects is still not success.'},
+{s:'1.4.1',t:'The test process',v:flow([['Planning','Set the objectives and approach'],['Monitoring and control','Compare with the plan and act'],['Analysis','What to test?'],['Design','How to test?'],['Implementation','Get everything ready'],['Execution','Run and compare'],['Completion','Report, archive, learn']]),
+ p:['Analysis gives <b>test conditions</b>. Design gives <b>test cases</b>. Implementation gives <b>test procedures, scripts and data</b>.','The activities often overlap or repeat. Monitoring and control run all the time.'],r:'First letters P-M-A-D-I-E-C: “Please Make A Dish In Every Country”.'},
+{s:'1.4.5',t:'Two roles, and traceability',v:pair([['Test management role','Planning, monitoring, control, completion'],['Testing role','Analysis, design, implementation, execution']]),
+ p:['One person can have both roles.','<b>Traceability</b> links requirements, test cases, results and defects. It shows coverage and the impact of a change.'],r:'The manager role holds the start, the control and the end. The tester role holds the middle.'},
+{s:'1.5.3',t:'Independence of testing',v:flow([['None','You check your own work'],['Some','A teammate checks it'],['High','Another team in the company'],['Very high','Someone outside the company']]),
+ p:['Good: independent testers see different defects and question assumptions.','Bad: they can be isolated, become a bottleneck, or make developers feel less responsible for quality.','In the <b>whole team approach</b>, everyone is responsible for quality.'],r:'You miss the typos in your own letter. A stranger sees them.'}],
+2:[
+{s:'2.1.1',t:'How the lifecycle changes testing',v:pair([['Sequential (waterfall, V-model)','Build the whole house, then test the running system late. Testers review and design tests early.'],['Iterative and incremental','Finish one room at a time. Static and dynamic testing can happen in every iteration.']]),
+ p:['Agile prefers light documents, a lot of <b>automated regression testing</b> and experience-based manual testing.','In every lifecycle, each development activity has a matching test activity.'],r:'Small and frequent deliveries need fast feedback and many regression tests.'},
+{s:'2.1.3',t:'TDD, ATDD, BDD: test first',v:grid(['Approach','Starts from','Picture it'],[['TDD','Test cases that direct the coding','Draw the keyhole, then cut the key'],['ATDD','Acceptance criteria','Agree with the customer what “done” is, then build'],['BDD','Given / When / Then in plain language','<b>Given</b> I have 10 €, <b>when</b> I buy a 3 € coffee, <b>then</b> I have 7 €']]),
+ p:['All three write tests <b>before</b> the code, so all three are early testing and shift left.'],r:'T = test, A = acceptance, B = behaviour.'},
+{s:'2.1.5',t:'Shift left',v:flow([['Idea','Review it here'],['Design','Review it here'],['Code','Static analysis, component tests'],['Release','Still test here']]),
+ p:['Move testing <b>earlier</b>, but do not drop the later testing.','It may cost more at the start and is expected to save more later.','<b>DevOps</b> helps with fast feedback and automated pipelines. Manual testing is still needed.'],r:'Left on the timeline means earlier.'},
+{s:'2.2.1',t:'Five test levels',v:grid(['Level','What it tests','With a car'],[['Component','One part alone','The brake pad'],['Component integration','Parts working together','Pedal and brake'],['System','The whole product','The complete car'],['System integration','Links to other systems and services','The car and the charging station'],['Acceptance','Ready for the user’s needs','The customer’s test drive']]),
+ p:['Component tests are normally done by <b>developers</b>.','Acceptance testing includes user (UAT), operational, contractual, regulatory, alpha and beta testing.'],r:'Part, parts, whole, neighbours, customer.'},
+{s:'2.2.2',t:'Four test types',v:pair([['Functional','<b>What</b> it does: the coffee machine makes coffee'],['Non-functional','<b>How well</b>: fast, safe, easy to use'],['Black-box','From the specification: you do not look inside'],['White-box','From the structure: you open it and look inside']]),
+ p:['All four types can be used at <b>every</b> test level.'],r:'Level = when and where. Type = which quality or view.'},
+{s:'2.2.3',t:'Confirmation or regression?',v:pair([['Confirmation','The leaking tap is repaired. Is <b>this tap</b> dry now?'],['Regression','Do the <b>shower and the toilet</b> still work after the repair?']]),
+ p:['Do an impact analysis first to see how much regression testing you need.','Regression tests run many times, so they are a strong candidate for <b>automation</b>.'],r:'Confirmation: is it fixed? Regression: did we break something else?'},
+{s:'2.3',t:'Maintenance testing',v:flow([['Modification','A new feature or a hot fix'],['Upgrade or migration','Move to a new platform or move the data'],['Retirement','Switch off the system and archive its data']]),
+ p:['These are three separate <b>triggers</b>, not steps in order.','The scope depends on the risk of the change, the size of the system and the size of the change.'],r:'Change it, move it, or retire it.',plain:1}],
+3:[
+{s:'3.1.3',t:'Static or dynamic testing?',v:pair([['Static','Read the recipe and see “10 kg of salt”. Finds the <b>defect</b> directly.'],['Dynamic','Cook it and taste it. Causes a <b>failure</b>, then you look for the defect.']]),
+ p:['Static testing does not run the software. It also works on documents, contracts and models.','Static is good for maintainability and unreachable code. Dynamic is good for performance.'],r:'Static = read it. Dynamic = run it.'},
+{s:'3.1.1',t:'Review or static analysis?',v:pair([['Review','People read it. Works on anything a person can read and understand.'],['Static analysis','A tool checks it. Needs a structure, such as code or a model.']]),
+ p:['Not suitable: work that people cannot read easily and tools should not analyse, such as third-party executable code.','A spelling checker is also a static analysis tool.'],r:'Review = people’s eyes. Static analysis = a tool’s eyes.'},
+{s:'3.2.2',t:'The review process',v:flow([['Planning','Scope, purpose, exit criteria'],['Review initiation','Everyone has access and knows their role'],['Individual review','Each person reads alone and writes notes'],['Communication and analysis','Discuss each anomaly and decide'],['Fixing and reporting','Defect reports, fixes, results']]),
+ p:['An <b>anomaly</b> is not always a defect. The group decides in the discussion.'],r:'P-I-I-C-F: “Please Invite Interested Colleagues Friday”.'},
+{s:'3.2.3',t:'Review roles',v:grid(['Role','Does what','Like at a wedding'],[['Manager','Decides what is reviewed, gives people and time','Pays for it'],['Review leader','Overall responsibility: who, when, where','The planner'],['Moderator','Runs the meeting and keeps it safe and on time','The host'],['Author','Creates and fixes the work product','The cook'],['Scribe','Records anomalies and decisions','The person taking notes'],['Reviewer','Looks for anomalies','The guest who tastes the food']]),
+ p:['The exam likes to mix up <b>manager</b>, <b>review leader</b> and <b>moderator</b>.'],r:'Manager gives resources, leader organises, moderator runs the meeting.'},
+{s:'3.2.4',t:'Four review types',v:flow([['Informal review','A quick look by a friend. No defined process.'],['Walkthrough','The <b>author</b> leads you through it.'],['Technical review','<b>Experts</b> decide. A moderator leads.'],['Inspection','The most formal. Full process and metrics.']]),
+ p:['Left to right, they get more formal.','In an <b>inspection</b>, the author cannot be the review leader or the scribe. The goal is to find the most anomalies.'],r:'Walkthrough = author walks. Technical = experts agree. Inspection = strict.'},
+{s:'3.2.5',t:'What makes a review succeed',v:pair([['Do','Clear goals, small pieces, enough time to prepare, training, management support'],['Do not','Judge the people. Evaluating participants is never an objective.']]),
+ p:['Early and frequent feedback from stakeholders prevents misunderstandings and costly rework.'],r:'Review the work, not the person.'}],
+4:[
+{s:'4.1',t:'Three families of techniques',v:pair([['Black-box','Look at the menu: test from the <b>specification</b>'],['White-box','Look in the kitchen: test from the <b>structure</b>'],['Experience-based','Ask an old chef: test from <b>knowledge</b>']]),
+ p:['If the code changes but the behaviour does not, black-box tests are still useful.','Experience-based techniques add to the other two. They do not replace them.'],r:'Menu, kitchen, chef.'},
+{s:'4.2.1',t:'Equivalence partitioning',v:'<div class="kbar" role="img" aria-label="Ages split into four partitions: below 0 is invalid, 0 to 17 child, 18 to 64 adult, 65 and over senior. One test value from each: minus 5, 10, 30 and 70."><span class="bad"><b>below 0</b>invalid<i>−5</i></span><span><b>0–17</b>child<i>10</i></span><span><b>18–64</b>adult<i>30</i></span><span><b>65+</b>senior<i>70</i></span></div>',
+ p:['Split the data into groups that should behave the same. Test <b>one value from each group</b>.','Here there are 4 partitions, so 4 values give 100% coverage. Invalid partitions count too.','Coverage = partitions tested ÷ all partitions.'],r:'One spoon of soup tells you about the whole pot.'},
+{s:'4.2.2',t:'Boundary value analysis',v:'<div class="kline" role="img" aria-label="At the boundary value 18, two-value analysis tests 17 and 18. Three-value analysis tests 17, 18 and 19."><div><b>2-value</b><span class="on">17</span><span class="edge">18</span><span>19</span></div><div><b>3-value</b><span class="on">17</span><span class="edge">18</span><span class="on">19</span></div></div>',
+ p:['Example: “adult” starts at 18, so 18 is a boundary value.','<b>2-value:</b> the boundary and its nearest neighbour in the <b>next partition</b>. <b>3-value:</b> the boundary and <b>both</b> neighbours.','Do this for every boundary value. 17 is one too, because it ends the “child” group: its 3-value set is 16, 17, 18.','Works only for <b>ordered</b> partitions.'],r:'People fall at the edge of the stairs, so test the edges.'},
+{s:'4.2.3',t:'Decision table testing',v:grid(['Shop rule','1','2','3','4'],[['Is a member?','T','T','F','F'],['Order over 50 €?','T','F','T','F'],['<b>Free delivery</b>','X','X','X','']]),
+ p:['Each <b>column</b> is one rule, so each feasible column is one test. Here that is 4 tests.','Yes/no conditions double the columns: 2 conditions = 4, 3 = 8, 4 = 16.','“–” means it does not matter. A member always gets free delivery, so columns 1 and 2 can merge into one.'],r:'Many conditions together? Think decision table.'},
+{s:'4.2.4',t:'State transition testing',v:'<svg class="ksvg" viewBox="0 0 340 130" role="img" aria-label="A turnstile with two states. A coin moves it from Locked to Unlocked. A push moves it from Unlocked back to Locked."><defs><marker id="ka" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker></defs><rect x="4" y="42" width="104" height="46" rx="23"/><rect x="232" y="42" width="104" height="46" rx="23"/><path d="M92 40Q170 0 248 40" marker-end="url(#ka)"/><path d="M248 90Q170 130 92 90" marker-end="url(#ka)"/><text x="56" y="70">Locked</text><text x="284" y="70">Unlocked</text><text x="170" y="40">coin</text><text x="170" y="102">push</text></svg>'+grid(['State','coin','push'],[['Locked','Unlocked','(invalid)'],['Unlocked','(invalid)','Locked']]),
+ p:['<b>All states:</b> visit both states (2).','<b>Valid transitions</b> (0-switch): use every arrow (2). This is the most widely used.','<b>All transitions:</b> also try the empty cells, one invalid transition per test (2 + 2 = 4).'],r:'Weak to strong: states, then arrows, then arrows and forbidden moves.'},
+{s:'4.3.2',t:'Statement or branch coverage?',v:'<svg class="ksvg" viewBox="0 0 340 190" role="img" aria-label="Flow chart. If it rains, take an umbrella, then go out. If it does not rain, go out directly."><path d="M110 8 180 46 110 84 40 46z"/><rect x="204" y="72" width="130" height="42" rx="6"/><rect x="45" y="142" width="130" height="42" rx="6"/><path d="M180 46H269V70" marker-end="url(#kb)"/><path d="M269 114V163H177" marker-end="url(#kb)"/><path class="miss" d="M110 84V140" marker-end="url(#kb)"/><defs><marker id="kb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs><text x="110" y="51">Rain?</text><text x="269" y="98">Take umbrella</text><text x="110" y="168">Go out</text><text x="224" y="38">yes</text><text x="90" y="114">no</text></svg>',
+ p:['One test with <b>rain = yes</b> runs every box: 100% statement coverage.','The dashed “no” arrow was never used. You need a second test with <b>rain = no</b> for 100% branch coverage.','White-box testing may miss a requirement that nobody coded.'],r:'100% branch gives 100% statement. It does not work the other way.'},
+{s:'4.4',t:'Experience-based techniques',v:grid(['Technique','Picture it'],[['Error guessing','“People always forget the zero.” You attack the likely mistakes.'],['Exploratory testing','Walk through a new city: learn, plan and look at the same time.'],['Checklist-based testing','A packing list before a trip.']]),
+ p:['Exploratory testing helps when documents are poor or time is short. A <b>session</b> has a time box and a <b>test charter</b>.','Update checklists regularly, but keep them short.'],r:'Guess, explore, check the list.'},
+{s:'4.5',t:'User stories and acceptance criteria',v:flow([['Card','The story in writing'],['Conversation','We talk about how it will be used'],['Confirmation','The acceptance criteria']]),
+ p:['Story: “As a [role], I want [goal], so that I can [value].”','Good stories are <b>INVEST</b>: Independent, Negotiable, Valuable, Estimable, Small, Testable.','Criteria can be scenarios (Given/When/Then) or rules (a list or table).','<b>ATDD:</b> workshop first, then test cases, then code. Start with positive tests, then negative, then non-functional.'],r:'3 C’s: Card, Conversation, Confirmation.'}],
+5:[
+{s:'5.1.3',t:'Entry and exit criteria',v:pair([['Entry: may we start?','Before the trip: passport, ticket, fuel. In Agile: <b>Definition of Ready</b>.'],['Exit: are we finished?','You arrived and nothing is missing. In Agile: <b>Definition of Done</b>.']]),
+ p:['Entry examples: people, tools, test data, smoke tests passed.','Exit examples: coverage reached, planned tests run, defects reported.','Running out of time or money can be a valid exit, if stakeholders accept the risk.'],r:'Ready to start, done to stop.'},
+{s:'5.1.4',t:'Estimation: learn these sums',v:grid(['Technique','Worked example'],[['Ratios (old projects)','Development : test = 3 : 2. Development is 300 days, so testing is 300 ÷ 3 × 2 = <b>200 days</b>.'],['Extrapolation (this project)','The last three iterations took 10, 12 and 14 hours. Next one: 36 ÷ 3 = <b>12 hours</b>.'],['Wideband Delphi (experts)','Everyone estimates alone, talks, and repeats until they agree. Planning Poker is one form.'],['Three-point (experts)','Best a = 2, likely m = 5, worst b = 14.<br>E = (2 + 4×5 + 14) ÷ 6 = <b>6</b><br>SD = (14 − 2) ÷ 6 = <b>2</b><br>Answer: 6 ± 2, so 4 to 8.']]),
+ p:['Ratios and extrapolation use <b>data</b>. Delphi and three-point use <b>experts</b>.'],r:'E = (a + 4m + b) ÷ 6 and SD = (b − a) ÷ 6. The likely value counts four times.'},
+{s:'5.1.5',t:'Which test goes first?',v:grid(['Strategy','Run first'],[['Risk-based','Tests for the most important risks'],['Coverage-based','Tests with the highest coverage'],['Additional coverage','Then the test that adds the most <b>new</b> coverage'],['Requirements-based','Tests for the most important requirements']]),
+ p:['<b>Dependencies win.</b> If important test A needs test B, run B first, even if B has low priority.'],r:'You put on socks before shoes, even if the shoes matter more.'},
+{s:'5.1.6',t:'The test pyramid',v:'<div class="kpyr" role="img" aria-label="Pyramid with few slow end-to-end tests on top, integration tests in the middle and many fast unit tests at the bottom."><span>End-to-end<i>few, slow</i></span><span>Integration<i>some</i></span><span>Unit (component)<i>many, small, fast</i></span></div>',
+ p:['Lower tests are smaller, more isolated and faster. Higher tests cover a bigger piece and run slower.'],r:'Many small bricks at the bottom, one flag on top.'},
+{s:'5.1.7',t:'Testing quadrants',v:'<div class="kquad"><div><b>Q2: business, supports the team</b>Functional tests, user story tests, prototypes, API tests</div><div><b>Q3: business, critiques the product</b>Exploratory, usability, user acceptance. Often manual.</div><div><b>Q1: technology, supports the team</b>Component and component integration tests. Automated.</div><div><b>Q4: technology, critiques the product</b>Smoke and non-functional tests (not usability). Often automated.</div></div>',
+ p:['Top row = business facing. Bottom row = technology facing.','Left = supports the team. Right = critiques the product.'],r:'Usability is in Q3, not in Q4. This is a common trap.'},
+{s:'5.2',t:'Risk',v:pair([['Project risk','The builder is ill, the money is gone. Hurts the <b>plan</b>: schedule, budget, scope.'],['Product risk','The roof leaks. Hurts the <b>user</b>: wrong results, slow, not secure.']])+flow([['Risk analysis','Identify, then assess'],['Risk control','Mitigate, then monitor']]),
+ p:['Risk level = <b>likelihood × impact</b>. Example: 0.1 × 5000 € = 500 €.','Responses: mitigate by testing, accept, transfer (like insurance), or a contingency plan (plan B).'],r:'Project = the way we work. Product = the thing we make.'},
+{s:'5.3',t:'Monitoring, control, completion',v:flow([['Monitoring','Look at the map: where are we?'],['Control','Turn the wheel: change something'],['Completion','Arrived: write down what we learned']]),
+ p:['<b>Progress report:</b> regular, during testing, often informal in the team.','<b>Completion report:</b> once, at the end. It compares the result with the plan and lists lessons learned.'],r:'Monitoring looks, control acts.'},
+{s:'5.4',t:'Configuration management',v:flow([['Version 1','Approved = baseline'],['Formal change','Controlled and recorded'],['Version 2','New baseline'] ]),
+ p:['Every item has a unique ID, a version and links to other items.','You can go back to an old baseline and repeat old test results.'],r:'Like saved games: you always know which version you are playing.'},
+{s:'5.5',t:'A good defect report',v:'<div class="kform"><p><b>ID, title, date, author</b> D-17: Total is wrong when I buy 2 coffees</p><p><b>Where</b> Shop app 2.1, Android 15</p><p><b>Steps</b> 1. Add a coffee for 3 €. 2. Set the quantity to 2.</p><p><b>Expected result</b> 6 €</p><p><b>Actual result</b> 3 €</p><p><b>Severity</b> High <b>Priority</b> High <b>Status</b> Open</p></div>',
+ p:['In the exam, look for the <b>missing</b> field: often the steps, the expected result or the environment.','<b>Severity</b> = how much it hurts. <b>Priority</b> = how soon to fix it. A wrong logo on the home page: low severity, high priority.'],r:'Another person must be able to repeat it without asking you.'}],
+6:[
+{s:'6.1',t:'Which tool helps with what?',v:grid(['Tool type','Helps with'],[['Test management','Requirements, tests, defects, configuration'],['Static testing','Reviews and static analysis'],['Test design and implementation','Making test cases, data and procedures'],['Test execution and coverage','Running tests automatically and measuring coverage'],['Non-functional testing','What is hard by hand, such as 10,000 users at once'],['DevOps','Pipeline, builds, CI/CD'],['Collaboration','Communication'],['Scalability and deployment','Virtual machines and containers']]),
+ p:['Any tool that helps testing counts. Even a <b>spreadsheet</b> can be a test tool.'],r:'The name of the tool type usually tells you the answer.'},
+{s:'6.2',t:'Test automation: good and bad',v:pair([['Benefits','Less repeated work, fewer simple mistakes, objective measures, faster feedback, more time to design better tests'],['Risks','Expecting too much, wrong cost estimates, using it where manual is better, trusting it too much, vendor or open-source project disappears']]),
+ p:['Buying a tool does not guarantee success. It needs introduction, maintenance and training.','Automation does <b>not</b> replace human critical thinking.'],r:'A dishwasher saves time, but someone still has to load it and check the plates.'}]
+};
+function keyPoints(){
+  const c=readCh,name=esc(SEC[c].title);
+  return '<section class="band mint"><div class="wrap"><h1>Key points: '+c+'. '+name+'</h1><p class="lead">What to focus on, in simple words and everyday pictures. '+examCount(c)+' of the '+EN+' exam questions come from this chapter.</p>'+
+    '<div class="chs">'+[1,2,3,4,5,6].map(n=>'<button data-act="keych" data-c="'+n+'" aria-pressed="'+(n===c)+'">Chapter '+n+'</button>').join('')+'</div>'+
+    '<div class="acts"><button class="btn" data-act="only" data-c="'+c+'">Practise chapter '+c+'</button>'+lb('Listen to chapter '+c,'keys'+c,'.key')+'</div>'+
+    (valid(S.cur)&&!S.cur.rec?'<p class="note">You have an unfinished try. Practising a chapter starts a new one and replaces it.</p>':'')+'</div></section>'+
+    '<section class="band"><div class="wrap"><div class="keys">'+KEYS[c].map(k=>'<article class="key"><h2>'+k.t+'</h2><div class="kviz'+(k.plain?' plain':'')+'">'+k.v+'</div><ul>'+k.p.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+      '<p class="krem"><b>Remember:</b> '+k.r+'</p><button class="klink" data-act="sec" data-s="'+k.s+'" data-noread>Read section '+k.s+' in the syllabus</button></article>').join('')+'</div>'+
+    '<p class="note">These summaries and examples are not official. They were written by Claude from syllabus v4.0.1, which is always the final word.</p>'+
+    (c<6?'<div class="acts" style="margin-top:18px"><button class="btn" data-act="keych" data-c="'+(c+1)+'">Next: chapter '+(c+1)+'</button></div>':'')+'</div></section>';
+}
 function render(){
   TTS.stop();
   if((view==='quiz'||view==='result')&&!valid(S.cur))view='home';
   if(inExam()&&!valid(S.exam)||view==='eresult'&&!S.exam.rec)view='exam';
-  app.innerHTML=view==='quiz'||view==='equiz'?quiz():view==='result'||view==='eresult'?result():view==='syllabus'?syllabus():view==='answers'?answerBank():view==='exam'?examHome():home();
+  app.innerHTML=view==='quiz'||view==='equiz'?quiz():view==='result'||view==='eresult'?result():view==='syllabus'?syllabus():view==='answers'?answerBank():view==='keys'?keyPoints():view==='exam'?examHome():home();
   if(view==='answers')updateBankFilter();
-  const tab=view==='exam'||inExam()?'exam':view==='syllabus'||view==='answers'?view:'practice';
+  const tab=view==='exam'||inExam()?'exam':view==='syllabus'||view==='answers'||view==='keys'?view:'practice';
   document.querySelector('.top [aria-current]')?.removeAttribute('aria-current');
   document.getElementById('tab-'+tab).setAttribute('aria-current','page');
 }
@@ -945,6 +1094,8 @@ const ACT={
     else bankChapters.add(d.c);
     updateBankFilter();
   },
+  keys:()=>show('keys'),
+  keych:d=>{readCh=+d.c;show('keys')},
   syllabus:()=>show('syllabus'),
   all:()=>{S.sel=[];save();render();refocus('[data-act=all]')},
   ch:d=>{const c=+d.c;S.sel=S.sel.includes(c)?S.sel.filter(x=>x!==c):S.sel.concat(c).sort();if(S.sel.length===6)S.sel=[];save();render();refocus('[data-act=ch][data-c="'+c+'"]')},
