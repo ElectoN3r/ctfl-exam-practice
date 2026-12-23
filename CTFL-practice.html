@@ -218,7 +218,9 @@ td,th{padding:6px 5px}
 .bank-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--bg)}
 .bank-filter:hover,.bank-filter[aria-pressed=true]{background:var(--field)}
 .bank-filter[aria-pressed=true]{box-shadow:inset 3px 0 var(--green);font-weight:700}
-.bank-filter-count{font-variant-numeric:tabular-nums}
+.bank-filter>span:first-child{flex:1;min-width:0}
+.bank-filter-count{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bank-exam{display:block;font-size:14px;font-weight:400}
 @media(max-width:899px){.bank-filters{position:static}}
 .bank-topic{margin-top:20px}
 .bank-topic h3{padding:10px 12px;background:var(--field);border-radius:6px}
@@ -270,6 +272,7 @@ td,th{padding:6px 5px}
 const N=20,PASS=13,L='abcde',WEIGHT={1:8,2:6,3:4,4:11,5:9,6:2},KEY='ctfl-practice-1';
 /* mock exam: questions per chapter and K-level, exactly as in each of the official sample exams A-D */
 const EN=40,EPASS=26,BLUE={1:{K1:2,K2:6},2:{K1:2,K2:4},3:{K1:2,K2:2},4:{K2:6,K3:5},5:{K1:1,K2:5,K3:3},6:{K1:1,K2:1}};
+const examCount=ch=>Object.values(BLUE[ch]).reduce((a,b)=>a+b,0);
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Display preferences are kept apart from study progress. */
@@ -806,7 +809,7 @@ function examHome(){
   for(const ch in BLUE)for(const k in BLUE[ch])kc[k]+=BLUE[ch][k];
   return '<section class="band mint"><div class="wrap home"><div><h1>Mock exam</h1><p class="lead">40 questions and a time limit, built like the real ISTQB® CTFL v4.0 exam. You see no answers until you finish. Then you get your score and every explanation.</p>'+
     '<div class="scroll"><table class="hist blue"><tr><td>Chapter</td><td>Questions</td></tr>'+
-    Object.keys(BLUE).map(ch=>'<tr><td>'+ch+'. '+esc(SEC[ch].title)+'</td><td>'+Object.values(BLUE[ch]).reduce((a,b)=>a+b,0)+'</td></tr>').join('')+
+    Object.keys(BLUE).map(ch=>'<tr><td>'+ch+'. '+esc(SEC[ch].title)+'</td><td>'+examCount(ch)+'</td></tr>').join('')+
     '<tr><td><strong>Total</strong></td><td><strong>'+EN+'</strong></td></tr></table></div>'+
     '<p class="note">By level: '+Object.keys(kc).map(k=>kc[k]+' '+k+' ('+kn[k]+')').join(', ')+'. This is the same mix as each official sample exam. Each question is worth 1 point. On a “select TWO” question you need both answers to get the point. You pass with '+EPASS+' of '+EN+' (65%).</p>'+
     '<fieldset class="opts2"><legend class="sr">Time limit</legend><label><input type="radio" name="emins" value="60" '+(S.emins!==75?'checked':'')+'>60 minutes (standard)</label><label><input type="radio" name="emins" value="75" '+(S.emins===75?'checked':'')+'>75 minutes (+25% if English is not your first language)</label></fieldset>'+
@@ -853,24 +856,24 @@ function answerBank(){
     topics.get(q.sec).push(q);
   }
   const chapters=SYL.filter(s=>s.id.length===1);
-  const all='<button class="bank-filter" data-act="filter-bank" data-c="" aria-controls="bank-results"><span>All chapters</span>'+
-    '<span class="bank-filter-count">'+QS.length+'<span class="sr"> questions</span></span></button>';
+  const all='<button class="bank-filter" data-act="filter-bank" data-c="" aria-controls="bank-results"><span>All chapters<span class="bank-exam">'+EN+' questions in the exam</span></span>'+
+    '<span class="bank-filter-count">'+QS.length+' here</span></button>';
   const groups=chapters.map(c=>{
     const sections=SYL.filter(s=>s.id.startsWith(c.id+'.')&&topics.has(s.id));
     const count=sections.reduce((n,s)=>n+topics.get(s.id).length,0);
     const filter='<button class="bank-filter" data-act="filter-bank" data-c="'+c.id+'" aria-controls="bank-chapter-'+c.id+'"><span>'+
-      esc(c.id+'. '+c.title)+'</span><span class="bank-filter-count">'+count+'<span class="sr"> questions</span></span></button>';
+      esc(c.id+'. '+c.title)+'<span class="bank-exam">'+examCount(c.id)+' questions in the exam</span></span><span class="bank-filter-count">'+count+' here</span></button>';
     const content=sections.map(s=>'<section class="bank-topic"><h3>'+esc(s.id+' '+s.title)+'</h3>'+
       topics.get(s.id).map(bankQuestion).join('')+'</section>').join('');
     const group='<section class="bank-chapter" id="bank-chapter-'+c.id+'" data-c="'+c.id+'" data-count="'+count+
       '" aria-labelledby="bank-heading-'+c.id+'"><h2 id="bank-heading-'+c.id+'">'+
-      esc(c.id+'. '+c.title)+'</h2>'+content+'</section>';
+      esc(c.id+'. '+c.title)+'</h2><p class="note">'+examCount(c.id)+' of the '+EN+' exam questions come from this chapter.</p>'+content+'</section>';
     return {filter,group};
   });
   return '<section class="band mint"><div class="wrap"><h1>Questions &amp; answers</h1><p>'+
     'Correct answers and explanations, grouped by syllabus topic.</p></div></section>'+
     '<div class="band"><div class="wrap read"><aside class="bank-filters" aria-labelledby="bank-filter-heading">'+
-    '<h2 id="bank-filter-heading">Filter by chapter</h2><p class="note">Select one or more chapters.</p>'+
+    '<h2 id="bank-filter-heading">Filter by chapter</h2><p class="note">Select one or more chapters. Exam numbers follow the official ISTQB sample exams.</p>'+
     all+groups.map(c=>c.filter).join('')+'<p class="note" id="bank-count" role="status"></p></aside>'+
     '<div class="bank-results" id="bank-results">'+groups.map(c=>c.group).join('')+'</div></div></div>';
 }
@@ -880,12 +883,12 @@ function updateBankFilter(){
     const chapter=button.dataset.c;
     button.setAttribute('aria-pressed',chapter?bankChapters.has(chapter):all);
   }
-  let count=0;
+  let count=0,exam=0;
   for(const section of app.querySelectorAll('.bank-chapter')){
     section.hidden=!all&&!bankChapters.has(section.dataset.c);
-    if(!section.hidden)count+=Number(section.dataset.count);
+    if(!section.hidden){count+=Number(section.dataset.count);exam+=examCount(section.dataset.c)}
   }
-  app.querySelector('#bank-count').textContent='Showing '+count+' of '+QS.length+' questions';
+  app.querySelector('#bank-count').textContent='Showing '+count+' of '+QS.length+' questions. In the exam: '+exam+' of '+EN+'.';
 }
 function syllabus(){
   const list=SYL.filter(s=>s.id[0]===String(readCh)),name=s=>s.id.length>1?s.id+' '+s.title:'Keywords and learning objectives';
