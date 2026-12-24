@@ -201,7 +201,8 @@ td,th{padding:6px 5px}
 .ehead .strip{gap:2px}
 .ehead .strip i{height:6px;border-width:1px;border-radius:1px}
 .erow{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
-.erow .btn{margin-left:auto;min-height:40px;padding:6px 14px}
+.erow .btn{min-height:40px;padding:6px 14px}
+.erow [data-act=exam]{margin-left:auto}
 .clk{font-weight:700}
 .clk b{font-size:24px;margin-left:6px;font-variant-numeric:tabular-nums}
 .clk.low b{color:var(--red)}
@@ -609,6 +610,9 @@ const bankChapters=new Set();
 const blank=()=>({v:1,ep:0,at:0,stats:{},tries:[],cur:null,last:null,sel:[],mode:'new',exam:null,exams:[],emins:60});
 let S=blank();
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v===1)S=Object.assign(blank(),x)}catch(e){}
+/* exams started before version 1.6 had a fixed end time: count them up to the last saved action */
+function fixExam(){const c=S.exam;if(c&&!c.rec&&typeof c.spent!=='number')c.spent=Math.max(0,S.at-c.t)}
+fixExam();
 
 /* saving: this browser always, plus the viewer's private store on claude.ai when available */
 let ref=null,busy=false,dirty=false;
@@ -651,6 +655,7 @@ async function connect(){
         S=mergeState(S,Object.assign(blank(),x));
         if(view==='quiz'&&was)S.cur=was;
         if(inExam()&&wasE)S.exam=wasE;
+        fixExam();
         try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
         if(view==='home'&&QS.length)render();
       }
@@ -714,34 +719,45 @@ function drawExam(){
 }
 function startExam(){
   const mins=S.emins===75?75:60,t=Date.now();
-  S.exam={ex:1,ids:drawExam(),pick:{},done:{},flag:{},pos:0,t,mins,end:t+mins*60000,rec:false};
+  S.exam={ex:1,ids:drawExam(),pick:{},done:{},flag:{},pos:0,t,mins,spent:0,rec:false};
   said=0;save();show('equiz');
   const h=document.getElementById('qh');if(h)h.focus({preventScroll:true});
 }
-function finish(auto){
+function finish(){
   const c=S.exam;
   if(!valid(c)||c.rec)return;
-  c.rec=true;c.auto=!!auto;c.used=Math.min(Date.now(),c.end)-c.t;
+  c.rec=true;c.used=c.spent;
   c.ids.forEach((id,i)=>{c.done[i]=1;const st=S.stats[id]||[0,0,0],r=isRight(c,i)?1:0;S.stats[id]=[st[0]+1,st[1]+r,r]});
   S.exams=S.exams.concat({t:c.t,s:score(c),m:c.mins,u:c.used}).slice(-60);
   save();
   if(inExam()||view==='exam')show('eresult');else if(view==='home')render();
 }
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-let said=0;
+/* the clock counts only time spent in the open exam: any other page, or a hidden app, pauses it.
+   It never ends the exam. Past the limit it shows how long the exam is overdue. */
+const timeLeft=c=>c.mins*60000-c.spent;
+const over=(used,mins)=>Math.max(0,Math.floor((used-mins*60000)/1000)*1000);
+const clockLabel=c=>timeLeft(c)>0?'Time left':'Overdue';
+const clockTime=c=>timeLeft(c)>0?clock(timeLeft(c)):'+'+clock(over(c.spent,c.mins));
+let said=0,ticked=Date.now(),kept=0;
 function tick(){
-  const c=S.exam;
-  if(!QS.length||!valid(c)||c.rec)return;
-  const r=c.end-Date.now();
-  if(r<=0)return finish(true);
+  const c=S.exam,now=Date.now(),step=now-ticked;
+  ticked=now;
+  if(!QS.length||view!=='equiz'||document.hidden||!valid(c)||c.rec)return;
+  c.spent+=Math.min(Math.max(step,0),5000); /* a longer gap means the device was asleep */
+  if(now-kept>10000){kept=now;S.at=now;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   const el=document.getElementById('clock');
   if(!el)return;
-  el.textContent=clock(r);
+  const r=timeLeft(c);
+  el.textContent=clockTime(c);
+  document.getElementById('clock-label').textContent=clockLabel(c);
   el.parentNode.classList.toggle('low',r<=5*60000);
+  if(r<=0&&r>-1500&&said!==-1){said=-1;document.getElementById('clock-say').textContent='Time is up. You can keep going. Overdue time is being counted.'}
   const m=[10,5,1].find(x=>r<=x*60000&&r>(x*60000-1500));
   if(m&&m!==said){said=m;document.getElementById('clock-say').textContent=m+(m===1?' minute':' minutes')+' left';}
 }
 setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(view==='equiz')save()}else ticked=Date.now()});
 
 /* text */
 function block(b){
@@ -833,7 +849,7 @@ function quiz(){
 function examQuiz(c,i,q,p,two,tot){
   const n=c.ids.filter((_,k)=>(c.pick[k]||[]).length).length,fl=c.ids.filter((_,k)=>c.flag[k]).length,blank=tot-n;
   const answers=q.opts.map((o,k)=>{const l=L[k],on=p.includes(l);return '<button class="an" id="opt-'+l+'" data-act="pick" data-l="'+l+'" aria-pressed="'+on+'"><span class="bb '+(on?'p':'')+'">'+l+'</span>'+text(o.b)+'</button>'}).join('');
-  return '<section class="band"><div class="wrap quiz"><div><div class="ehead" data-noread><div class="erow"><span class="clk">Time left <b class="f" id="clock" role="timer">'+clock(c.end-Date.now())+'</b></span><span>'+n+' of '+tot+' answered'+(fl?', '+fl+' flagged':'')+'</span><button class="btn alt" data-act="endask">Finish exam</button></div>'+
+  return '<section class="band"><div class="wrap quiz"><div><div class="ehead" data-noread><div class="erow"><span class="clk'+(timeLeft(c)<=5*60000?' low':'')+'"><span id="clock-label">'+clockLabel(c)+'</span> <b class="f" id="clock" role="timer">'+clockTime(c)+'</b></span><span>'+n+' of '+tot+' answered'+(fl?', '+fl+' flagged':'')+'</span><button class="btn alt" data-act="exam">Pause</button><button class="btn alt" data-act="endask">Finish exam</button></div>'+
     '<div class="strip" aria-hidden="true" style="--n:'+tot+'">'+c.ids.map((_,k)=>'<i class="'+(k===i?'now':c.flag[k]?'fl':(c.pick[k]||[]).length?'a':'')+'"></i>').join('')+'</div></div>'+
     '<p class="sr" id="clock-say" aria-live="assertive"></p>'+
     (asked?'<div class="confirm" role="alertdialog" aria-labelledby="fin-h"><h3 id="fin-h">Finish the exam now?</h3><p>'+(blank?blank+(blank===1?' question is':' questions are')+' not answered and will score 0. ':'All questions are answered. ')+(fl?fl+(fl===1?' question is':' questions are')+' flagged for review. ':'')+'You cannot change answers after this.</p><div class="acts"><button class="btn" data-act="finish">Finish and see my score</button><button class="btn alt" data-act="keep">Keep going</button></div></div>':'')+
@@ -859,19 +875,19 @@ function examHome(){
     '<tr><td><strong>Total</strong></td><td><strong>'+EN+'</strong></td></tr></table></div>'+
     '<p class="note">By level: '+Object.keys(kc).map(k=>kc[k]+' '+k+' ('+kn[k]+')').join(', ')+'. This is the same mix as each official sample exam. Each question is worth 1 point. On a “select TWO” question you need both answers to get the point. You pass with '+EPASS+' of '+EN+' (65%).</p>'+
     '<fieldset class="opts2"><legend class="sr">Time limit</legend><label><input type="radio" name="emins" value="60" '+(S.emins!==75?'checked':'')+'>60 minutes (standard)</label><label><input type="radio" name="emins" value="75" '+(S.emins===75?'checked':'')+'>75 minutes (+25% if English is not your first language)</label></fieldset>'+
-    '<div class="acts">'+(live?'<button class="btn" data-act="eresume">Continue the exam ('+clock(live.end-Date.now())+' left, '+n+' of '+EN+' answered)</button><button class="btn alt" data-act="estart">Start a new exam</button>':'<button class="btn" data-act="estart">Start the exam</button>')+
+    '<div class="acts">'+(live?'<button class="btn" data-act="eresume">Continue the exam ('+(timeLeft(live)>0?clock(timeLeft(live))+' left':clock(over(live.spent,live.mins))+' overdue')+', '+n+' of '+EN+' answered)</button><button class="btn alt" data-act="estart">Start a new exam</button>':'<button class="btn" data-act="estart">Start the exam</button>')+
     (c&&c.rec?'<button class="btn alt" data-act="eresult">See the last result</button>':'')+'</div>'+
-    '<p class="note">'+(live?'A new exam replaces the unfinished one. ':'')+'Questions come only from the official ISTQB sample exams A–D, including their additional questions, and the ones you have seen least come first. The clock keeps running if you leave this page. When time runs out, the exam ends and your answers are marked.</p></div>'+
+    '<p class="note">'+(live?'Your exam is paused. A new exam replaces it. ':'')+'Questions come only from the official ISTQB sample exams A–D, including their additional questions, and the ones you have seen least come first. You can pause at any time and continue later, even on another day. The clock stops when you pause, open another page or leave the app. When time runs out, the exam does not end: you can keep going, and the overdue time is counted.</p></div>'+
     sheet(c,live?'Current exam':c?'Last exam':'Answer sheet',live?n+' of '+EN+' answered':c?score(c)+' of '+EN+', '+(score(c)>=EPASS?'passed':'not passed'):EPASS+' of '+EN+' to pass (65%)',false,undefined,EN)+
     '</div></section><section class="band"><div class="wrap"><h2>Your exams</h2>'+
     (ex.length?'<p class="lead">'+ex.length+(ex.length===1?' exam':' exams')+' finished. Best score: '+best+' of '+EN+'.</p><div class="scroll"><table class="hist"><tr><td>Date</td><td>Time used</td><td>Score</td></tr>'+
-      ex.slice(-10).reverse().map(t=>'<tr><td>'+esc(new Date(t.t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))+'</td><td>'+clock(t.u)+' of '+Number(t.m)+':00</td><td>'+Number(t.s)+' / '+EN+' '+(t.s>=EPASS?'pass':'not passed')+'</td></tr>').join('')+'</table></div>'
+      ex.slice(-10).reverse().map(t=>'<tr><td>'+esc(new Date(t.t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))+'</td><td>'+clock(t.u)+' of '+Number(t.m)+':00'+(over(t.u,t.m)?' ('+clock(over(t.u,t.m))+' overdue)':'')+'</td><td>'+Number(t.s)+' / '+EN+' '+(t.s>=EPASS?'pass':'not passed')+'</td></tr>').join('')+'</table></div>'
       :'<p class="lead">Your exam scores will appear here.</p>')+'</div></section>';
 }
 function result(){
   const c=run(),s=score(c),tot=c.ids.length,bad=c.ids.map((_,i)=>i).filter(i=>!isRight(c,i)),un=bad.filter(i=>!(c.pick[i]||[]).length).length;
   const chs=[...new Set(c.ids.map(id=>BY[id].ch))].sort();
-  const head=c.ex?'<h1>'+(s>=EPASS?'You passed the mock exam':'Not passed yet')+'</h1><p class="score f">'+s+' / '+EN+'</p><p>'+Math.round(s/EN*100)+'%. The pass mark is '+EPASS+' of '+EN+' (65%). '+(c.auto?'Time ran out after '+c.mins+' minutes.':'You used '+clock(c.used)+' of '+c.mins+' minutes.')+(un?' '+un+(un===1?' question was':' questions were')+' not answered.':'')+'</p>'
+  const head=c.ex?'<h1>'+(s>=EPASS?'You passed the mock exam':'Not passed yet')+'</h1><p class="score f">'+s+' / '+EN+'</p><p>'+Math.round(s/EN*100)+'%. The pass mark is '+EPASS+' of '+EN+' (65%). '+(c.auto?'Time ran out after '+c.mins+' minutes.':'You used '+clock(c.used)+' of '+c.mins+' minutes'+(over(c.used,c.mins)?', '+clock(over(c.used,c.mins))+' overdue':'')+'.')+(un?' '+un+(un===1?' question was':' questions were')+' not answered.':'')+'</p>'
     :'<h1>'+(s>=PASS?'You passed this try':'Not passed yet')+'</h1><p class="score f">'+s+' / 20</p><p>'+Math.round(s/N*100)+'%. You need 13 of 20 (65%), the same percentage as the real exam.</p>';
   return '<section class="band mint"><div class="wrap home"><div>'+head+'<div class="prog">'+
     chs.map(ch=>{const k=c.ids.map((_,i)=>i).filter(i=>BY[c.ids[i]].ch===ch),r=k.filter(i=>isRight(c,i)).length;return '<div><span>'+ch+'. '+esc(SEC[ch].title)+'</span><span class="track"><i style="width:'+Math.round(r/k.length*100)+'%"></i></span><b>'+r+'/'+k.length+'</b></div>'}).join('')+
@@ -1056,7 +1072,7 @@ function render(){
   document.querySelector('.top [aria-current]')?.removeAttribute('aria-current');
   document.getElementById('tab-'+tab).setAttribute('aria-current','page');
 }
-function show(v){view=v;asked=false;render();scrollTo(0,0)}
+function show(v){if(view==='equiz')save();view=v;asked=false;render();scrollTo(0,0)}
 function go(i){run().pos=i;asked=false;save();view=inExam()?'equiz':'quiz';render();scrollTo(0,0);const h=document.getElementById('qh');if(h)h.focus({preventScroll:true})}
 function jump(id){const e=document.getElementById('s-'+id.replace(/\./g,'-'));if(e)e.scrollIntoView()}
 function refocus(sel){const e=app.querySelector(sel);if(e)e.focus({preventScroll:true})}
@@ -1110,7 +1126,7 @@ const ACT={
   eresult:()=>show('eresult'),
   flag:()=>{const c=S.exam;if(c.rec)return;c.flag[c.pos]=c.flag[c.pos]?0:1;save();render();refocus('[data-act=flag]')},
   endask:()=>{asked=true;render();const d=app.querySelector('.confirm');if(d){d.scrollIntoView({block:'center'});refocus('[data-act=finish]')}},
-  finish:()=>finish(false),
+  finish,
   go:d=>go(+d.i),
   pick:d=>pick(d.l),
   check,next,
